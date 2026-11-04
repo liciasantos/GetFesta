@@ -16,7 +16,9 @@ export type FeedbackAdmin = {
   perfil: string;
   tipo: string;
   nota: number | null;
+  nota_nps: number | null;
   mensagem: string | null;
+  desejo: string | null;
   contexto: string | null;
   pagina: string | null;
   dispositivo: string | null;
@@ -43,7 +45,7 @@ export async function listFeedbacksAdmin(filtros: { status?: string; tipo?: stri
     cond.push(`f.perfil = $${params.length}`);
   }
   return query<FeedbackAdmin>(
-    `SELECT f.id::text, f.perfil, f.tipo, f.nota, f.mensagem, f.contexto, f.pagina, f.dispositivo, f.status, f.nota_admin,
+    `SELECT f.id::text, f.perfil, f.tipo, f.nota, f.nota_nps, f.mensagem, f.desejo, f.contexto, f.pagina, f.dispositivo, f.status, f.nota_admin,
             to_char(f.criado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YY HH24:MI') AS quando,
             COALESCE(e.nome_fantasia, p.nome, c.nome, u.email, 'Conta excluída') AS nome, u.email
        FROM feedbacks f
@@ -63,8 +65,9 @@ export async function resumoFeedbacks(): Promise<{
   total30: number;
   media30: number | null;
   porContexto: { contexto: string; media: number; n: number }[];
+  pesquisa: { n: number; nps: number | null; promotores: number; neutros: number; detratores: number; ideias: number };
 }> {
-  const [r, porContexto] = await Promise.all([
+  const [r, porContexto, pesq] = await Promise.all([
     queryOne<{ novos: number; total30: number; media30: string | null }>(
       `SELECT count(*) FILTER (WHERE status = 'novo')::int AS novos,
               count(*) FILTER (WHERE criado_em > now() - interval '30 days')::int AS total30,
@@ -76,11 +79,29 @@ export async function resumoFeedbacks(): Promise<{
          FROM feedbacks WHERE contexto IS NOT NULL AND nota IS NOT NULL
         GROUP BY contexto ORDER BY contexto`
     ),
+    queryOne<{ n: number; promotores: number; neutros: number; detratores: number; ideias: number }>(
+      `SELECT count(*)::int AS n,
+              count(*) FILTER (WHERE nota_nps >= 9)::int AS promotores,
+              count(*) FILTER (WHERE nota_nps BETWEEN 7 AND 8)::int AS neutros,
+              count(*) FILTER (WHERE nota_nps <= 6)::int AS detratores,
+              count(*) FILTER (WHERE desejo IS NOT NULL)::int AS ideias
+         FROM feedbacks WHERE nota_nps IS NOT NULL`
+    ),
   ]);
+  const n = pesq?.n ?? 0;
   return {
     novos: r?.novos ?? 0,
     total30: r?.total30 ?? 0,
     media30: r?.media30 ? Number(r.media30) : null,
     porContexto: porContexto.map((c) => ({ contexto: c.contexto, media: Number(c.media), n: c.n })),
+    pesquisa: {
+      n,
+      // NPS = % de promotores (9-10) menos % de detratores (0-6), de -100 a 100
+      nps: n ? Math.round(((pesq!.promotores - pesq!.detratores) / n) * 100) : null,
+      promotores: pesq?.promotores ?? 0,
+      neutros: pesq?.neutros ?? 0,
+      detratores: pesq?.detratores ?? 0,
+      ideias: pesq?.ideias ?? 0,
+    },
   };
 }

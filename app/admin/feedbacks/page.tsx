@@ -82,6 +82,35 @@ export default async function AdminFeedbacksPage({ searchParams }: { searchParam
         </div>
       </div>
 
+      {resumo.pesquisa.n > 0 && (
+        <div className="mt-3 rounded-xl border border-border bg-surface p-4">
+          <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-2">Pesquisa geral (pop-up de 0 a 10)</h2>
+          <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
+            <div>
+              <div className="font-display text-2xl font-extrabold">{resumo.pesquisa.nps}</div>
+              <div className="text-[11px] font-semibold text-muted">NPS (de -100 a 100)</div>
+            </div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+              <li>
+                <b className="text-ok">{resumo.pesquisa.promotores}</b> indicariam (9-10)
+              </li>
+              <li>
+                <b>{resumo.pesquisa.neutros}</b> neutros (7-8)
+              </li>
+              <li>
+                <b className="text-danger-dark">{resumo.pesquisa.detratores}</b> insatisfeitos (0-6)
+              </li>
+              <li>
+                <b>{resumo.pesquisa.ideias}</b> {resumo.pesquisa.ideias === 1 ? "ideia enviada" : "ideias enviadas"}
+              </li>
+            </ul>
+          </div>
+          <p className="mt-2 text-[12px] text-muted">
+            {resumo.pesquisa.n} {resumo.pesquisa.n === 1 ? "resposta" : "respostas"}. Filtre por tipo “Avaliação” para ver todas.
+          </p>
+        </div>
+      )}
+
       {resumo.porContexto.length > 0 && (
         <div className="mt-3 rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-2">Perguntas rápidas (desde o início)</h2>

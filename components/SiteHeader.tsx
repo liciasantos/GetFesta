@@ -8,6 +8,7 @@ import AccessMenu from "@/components/AccessMenu";
 import AtendeMenu from "@/components/AtendeMenu";
 import UtilityBar from "@/components/UtilityBar";
 import FeedbackLink from "@/components/feedback/FeedbackLink";
+import PesquisaGeral from "@/components/feedback/PesquisaGeral";
 
 /** Login/conta agora vive na UtilityBar (faixa acima, só desktop) - o
  * cabeçalho principal fica livre pra caber os links sem cortar nada.
@@ -94,6 +95,7 @@ export default async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
       <UtilityBar />
+      <PesquisaGeral />
 
       <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
         <Logo />

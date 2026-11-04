@@ -2,7 +2,7 @@
 
 import { useActionState, useTransition } from "react";
 import { atualizarFeedback, type FeedbackState } from "@/lib/actions/feedback";
-import { CONTEXTOS_FEEDBACK, STATUS_FEEDBACK, TIPOS_FEEDBACK, type ContextoFeedback, type TipoFeedback } from "@/lib/feedback";
+import { CONTEXTOS_FEEDBACK, STATUS_FEEDBACK, TIPOS_FEEDBACK, perguntaPorNotaNps, type ContextoFeedback, type TipoFeedback } from "@/lib/feedback";
 import type { FeedbackAdmin } from "@/lib/data/feedback";
 import { buttonClass } from "@/components/ui";
 import { Estrelas } from "@/components/Icon";
@@ -23,18 +23,38 @@ export default function FeedbackAdminItem({ fb }: { fb: FeedbackAdmin }) {
     <article className={`rounded-xl border bg-surface p-4 ${fb.status === "novo" ? "border-accent-soft-2" : "border-border"}`}>
       <header className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px]">
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${TIPO_COR[fb.tipo] ?? "bg-surface-alt"}`}>
-          {TIPOS_FEEDBACK[fb.tipo as TipoFeedback]?.label ?? fb.tipo}
+          {fb.nota_nps !== null ? "Pesquisa geral" : (TIPOS_FEEDBACK[fb.tipo as TipoFeedback]?.label ?? fb.tipo)}
         </span>
         <b className="text-[13.5px]">{fb.nome}</b>
         <span className="text-muted">{PERFIL_LABEL[fb.perfil] ?? fb.perfil}</span>
         {fb.nota && <Estrelas nota={fb.nota} />}
+        {fb.nota_nps !== null && (
+          <span
+            className={`rounded-md px-1.5 py-0.5 text-[12px] font-extrabold ${
+              fb.nota_nps >= 9 ? "bg-ok-soft text-ok" : fb.nota_nps >= 7 ? "bg-surface-alt text-text" : "bg-danger-soft text-danger-dark"
+            }`}
+          >
+            Nota {fb.nota_nps}/10
+          </span>
+        )}
         <span className="ml-auto text-muted-2">{fb.quando}</span>
       </header>
 
-      {fb.contexto && (
+      {fb.contexto && fb.nota_nps === null && (
         <p className="mt-2 text-[12.5px] text-muted">{CONTEXTOS_FEEDBACK[fb.contexto as ContextoFeedback] ?? fb.contexto}</p>
       )}
-      {fb.mensagem && <p className="mt-2 whitespace-pre-wrap break-words text-[14px]">{fb.mensagem}</p>}
+      {fb.mensagem && (
+        <div className="mt-2">
+          {fb.nota_nps !== null && <p className="text-[12px] font-bold text-muted-2">{perguntaPorNotaNps(fb.nota_nps)}</p>}
+          <p className="whitespace-pre-wrap break-words text-[14px]">{fb.mensagem}</p>
+        </div>
+      )}
+      {fb.desejo && (
+        <div className="mt-2 rounded-lg bg-accent-soft/60 px-3 py-2">
+          <p className="text-[12px] font-bold text-accent-dark">O que gostaria que a GetFesta tivesse</p>
+          <p className="whitespace-pre-wrap break-words text-[14px]">{fb.desejo}</p>
+        </div>
+      )}
 
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
         {fb.pagina && (
