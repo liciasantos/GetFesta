@@ -325,3 +325,115 @@ export async function enfileirarReforcosVagas(diasPrimeiro: number): Promise<{ v
   }
   return { vagas: elegiveis.length, mensagens };
 }
+
+// ---------------------------------------------------------------------
+// REFORÇO DE PEDIDOS COM POUCAS RESPOSTAS
+// ---------------------------------------------------------------------
+
+/** Pedido que já tem essa quantidade de empresas interessadas não é reforçado. */
+const META_INTERESSADAS = 3;
+
+type PedidoReforco = {
+  id: string;
+  tipo_evento: string;
+  data: string;
+  cidade_nome: string;
+  categorias: string | null;
+  reforcos_enviados: number;
+  empresas: string[];
+};
+
+/**
+ * Uma vez por dia (chamado pelo /api/whatsapp/processar): pedido aberto com
+ * menos de META_INTERESSADAS empresas interessadas ganha um reforço pras
+ * empresas compatíveis que ainda não responderam.
+ *
+ * Mesmas travas do reforço de vagas:
+ * - pedido: 1º reforço `diasPrimeiro` dias depois de publicado; 2º (último)
+ *   4+ dias depois do 1º. Festa a menos de 3 dias não recebe.
+ * - empresa: só quem ativou o WhatsApp, atende a categoria e o estado, não
+ *   respondeu esse pedido e ainda tem cota do plano no mês (quem bateu o
+ *   limite não conseguiria responder); no máximo 1 mensagem por dia e 2 por
+ *   semana, com até 3 pedidos juntos.
+ * O cliente não é avisado (não ativou WhatsApp com a gente).
+ */
+export async function enfileirarReforcosPedidos(diasPrimeiro: number): Promise<{ pedidos: number; mensagens: number }> {
+  const pedidos = await query<PedidoReforco>(
+    `SELECT p.id, p.tipo_evento, to_char(p.data_evento, 'DD/MM') AS data, ci.nome AS cidade_nome, p.reforcos_enviados,
+            (SELECT string_agg(c.nome, ', ' ORDER BY c.nome) FROM pedido_categorias pc JOIN categorias c ON c.id = pc.categoria_id
+              WHERE pc.pedido_id = p.id) AS categorias,
+            COALESCE((
+              SELECT array_agg(e.usuario_id)
+                FROM empresas e
+                JOIN usuarios u ON u.id = e.usuario_id AND u.whatsapp_avisos AND u.ativo AND NOT u.banido
+               WHERE EXISTS (SELECT 1 FROM pedido_categorias pc
+                               JOIN empresa_categorias ec ON ec.categoria_id = pc.categoria_id AND ec.empresa_id = e.usuario_id
+                              WHERE pc.pedido_id = p.id)
+                 AND EXISTS (SELECT 1 FROM empresa_areas_atuacao ea JOIN cidades cea ON cea.id = ea.cidade_id
+                              WHERE ea.empresa_id = e.usuario_id AND cea.estado = ci.estado)
+                 AND NOT EXISTS (SELECT 1 FROM pedido_interesses pi WHERE pi.pedido_id = p.id AND pi.empresa_id = e.usuario_id)
+                 -- ainda tem cota do plano neste mês (mesma regra de manifestarInteresse)
+                 AND COALESCE((
+                       SELECT pl.limite_orcamentos_mes FROM assinaturas a JOIN planos pl ON pl.id = a.plano_id
+                        WHERE a.usuario_id = e.usuario_id ORDER BY a.criado_em DESC LIMIT 1
+                     ), 2147483647) > (
+                       SELECT count(*) FROM pedido_interesses pi2
+                        WHERE pi2.empresa_id = e.usuario_id AND date_trunc('month', pi2.criado_em) = date_trunc('month', now())
+                     )
+            ), '{}') AS empresas
+       FROM pedidos p
+       JOIN cidades ci ON ci.id = p.cidade_id
+      WHERE p.status = 'aberto' AND p.oculto_admin = false
+        AND p.data_evento >= (now() AT TIME ZONE 'America/Sao_Paulo')::date + 3
+        AND (SELECT count(*) FROM pedido_interesses pi WHERE pi.pedido_id = p.id) < $2
+        AND (
+          (p.reforcos_enviados = 0 AND p.criado_em <= now() - make_interval(days => $1::int))
+          OR (p.reforcos_enviados = 1 AND p.ultimo_reforco_em <= now() - interval '4 days')
+        )
+      ORDER BY p.data_evento`,
+    [diasPrimeiro, META_INTERESSADAS]
+  );
+  if (pedidos.length === 0) return { pedidos: 0, mensagens: 0 };
+
+  const porEmpresa = new Map<string, PedidoReforco[]>();
+  for (const p of pedidos) {
+    for (const e of p.empresas) {
+      const lista = porEmpresa.get(e) ?? [];
+      lista.push(p);
+      porEmpresa.set(e, lista);
+    }
+  }
+
+  const ids = [...porEmpresa.keys()];
+  const recentes = ids.length
+    ? await query<{ usuario_id: string; n: number }>(
+        `SELECT usuario_id, count(*)::int AS n FROM whatsapp_fila
+          WHERE tipo = 'pedido_reforco' AND usuario_id = ANY($1::uuid[]) AND criado_em > now() - interval '7 days'
+          GROUP BY usuario_id`,
+        [ids]
+      )
+    : [];
+  const naSemana = new Map(recentes.map((r) => [r.usuario_id, r.n]));
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  let mensagens = 0;
+
+  for (const [empresaId, lista] of porEmpresa) {
+    if ((naSemana.get(empresaId) ?? 0) >= MAX_REFORCOS_SEMANA) continue;
+    const escolhidos = lista.slice(0, MAX_VAGAS_POR_MENSAGEM);
+    const linha = (p: PedidoReforco) =>
+      `• ${p.tipo_evento} · ${p.data} · ${p.cidade_nome}${p.categorias ? `\n   Procura: ${p.categorias}` : ""}`;
+    const texto =
+      (escolhidos.length === 1
+        ? `⏳ *Este cliente ainda está esperando propostas*\n\n${linha(escolhidos[0])}`
+        : `⏳ *Clientes ainda esperando propostas*\n\n${escolhidos.map(linha).join("\n")}` +
+          (lista.length > escolhidos.length ? `\n…e mais ${lista.length - escolhidos.length}` : "")) +
+      `\n\nPoucas empresas responderam — é uma boa chance de fechar. Mostre interesse:\n${urlSite()}/painel/pedidos`;
+    const n = await enfileirar("pedido_reforco", [{ usuarioId: empresaId, chave: `reforco_pedido:${empresaId}:${hoje}`, texto }]);
+    if (n > 0) mensagens++;
+  }
+
+  await query(`UPDATE pedidos SET reforcos_enviados = reforcos_enviados + 1, ultimo_reforco_em = now() WHERE id = ANY($1::uuid[])`, [
+    pedidos.map((p) => p.id),
+  ]);
+  return { pedidos: pedidos.length, mensagens };
+}

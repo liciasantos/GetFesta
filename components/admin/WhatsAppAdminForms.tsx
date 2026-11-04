@@ -65,6 +65,15 @@ export function WhatsAppConfigForm({ cfg }: { cfg: WhatsAppConfig }) {
         />
         <Num name="reforcoDias" label="1º reforço após (dias)" value={cfg.reforcoDias} />
       </div>
+      <div className="grid gap-3 rounded-lg bg-surface-alt/60 p-3 sm:grid-cols-[1fr_160px] sm:items-end">
+        <Check
+          name="reforcoPedidos"
+          label="Reforço de pedidos com poucas respostas"
+          hint="Pedido aberto com menos de 3 empresas interessadas recebe até 2 reforços pras empresas compatíveis que ainda não responderam (e não bateram o limite do plano). Cada empresa recebe no máximo 1 por dia e 2 por semana."
+          defaultChecked={cfg.reforcoPedidos}
+        />
+        <Num name="reforcoPedidosDias" label="1º reforço após (dias)" value={cfg.reforcoPedidosDias} />
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Num name="intervaloMin" label="Pausa mín. (s)" value={cfg.intervaloMin} />
         <Num name="intervaloMax" label="Pausa máx. (s)" value={cfg.intervaloMax} />

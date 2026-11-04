@@ -1046,3 +1046,7 @@ ALTER TABLE profissionais ADD COLUMN IF NOT EXISTS vagas_vistas_em TIMESTAMPTZ N
 -- reforço de vagas abertas (migration 2026-11-04_vaga_reforco.sql)
 ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS reforcos_enviados INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS ultimo_reforco_em TIMESTAMPTZ;
+
+-- reforço de pedidos com poucas respostas (migration 2026-11-05_pedido_reforco.sql)
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS reforcos_enviados INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS ultimo_reforco_em TIMESTAMPTZ;
