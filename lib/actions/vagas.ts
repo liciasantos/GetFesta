@@ -61,7 +61,7 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
 
   if (nova) after(() => avisarVagaNova(nova.id));
   revalidatePath("/painel/vagas");
-  redirect("/painel/vagas");
+  redirect("/painel/vagas?publicada=1");
 }
 
 /** Empresa edita uma vaga já publicada - só permitido enquanto estiver

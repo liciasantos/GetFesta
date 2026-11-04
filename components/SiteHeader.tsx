@@ -7,6 +7,7 @@ import MobileNav from "@/components/MobileNav";
 import AccessMenu from "@/components/AccessMenu";
 import AtendeMenu from "@/components/AtendeMenu";
 import UtilityBar from "@/components/UtilityBar";
+import FeedbackLink from "@/components/feedback/FeedbackLink";
 
 /** Login/conta agora vive na UtilityBar (faixa acima, só desktop) - o
  * cabeçalho principal fica livre pra caber os links sem cortar nada.
@@ -23,6 +24,7 @@ export default async function SiteHeader() {
           <Link href="/painel" className={buttonClass("secondary", "sm")}>
             Meu painel
           </Link>
+          <FeedbackLink className={buttonClass("ghost", "sm")}>Enviar feedback</FeedbackLink>
           <form action={logoutAction}>
             <button className={buttonClass("ghost", "sm")}>Sair</button>
           </form>
@@ -33,6 +35,7 @@ export default async function SiteHeader() {
           <Link href="/meus-pedidos" className={buttonClass("secondary", "sm")}>
             Meus pedidos
           </Link>
+          <FeedbackLink className={buttonClass("ghost", "sm")}>Enviar feedback</FeedbackLink>
           <form action={logoutAction}>
             <button className={buttonClass("ghost", "sm")}>Sair</button>
           </form>
@@ -43,6 +46,7 @@ export default async function SiteHeader() {
           <Link href="/perfil-profissional" className={buttonClass("secondary", "sm")}>
             Meu catálogo
           </Link>
+          <FeedbackLink className={buttonClass("ghost", "sm")}>Enviar feedback</FeedbackLink>
           <form action={logoutAction}>
             <button className={buttonClass("ghost", "sm")}>Sair</button>
           </form>

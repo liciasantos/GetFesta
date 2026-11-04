@@ -9,6 +9,8 @@ import { formatCurrencyBRL } from "@/lib/format";
 import { nomeDaVaga } from "@/lib/vaga";
 import ProfissionaisPainel from "@/components/ProfissionaisPainel";
 import Sanfona from "@/components/Sanfona";
+import FeedbackRapido from "@/components/feedback/FeedbackRapido";
+import { jaRespondeuFeedback } from "@/lib/data/feedback";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +22,10 @@ const STATUS_LABEL: Record<string, string> = {
 
 const ENCERRADAS_VISIVEIS = 6;
 
-export default async function MinhasVagasPage() {
+export default async function MinhasVagasPage({ searchParams }: { searchParams: Promise<{ publicada?: string }> }) {
   const session = await getSession();
   if (!session || session.tipo !== "empresa") redirect("/entrar?tipo=empresa");
+  const acabouDePublicar = (await searchParams).publicada === "1";
 
   const [vagas, profissionaisDestaque, profissionaisBusca, cidades, categoriasProfissionais] = await Promise.all([
     listMinhasVagas(session.usuarioId),
@@ -31,6 +34,9 @@ export default async function MinhasVagasPage() {
     listCidades(),
     listCategoriasProfissionais(),
   ]);
+  // o componente fica montado mesmo depois de responder (a resposta recarrega a
+  // página) - senão o agradecimento sumiria; ele mesmo se esconde com jaRespondeu
+  const feedbackRespondido = acabouDePublicar ? await jaRespondeuFeedback(session.usuarioId, "vaga_publicada") : true;
 
   // Grupos pensados em "o que eu preciso fazer?":
   //  1. evento já passou e a vaga segue aberta -> a empresa precisa dizer se fechou;
@@ -75,6 +81,8 @@ export default async function MinhasVagasPage() {
         </div>
         <p className="text-sm text-muted">Freelas pontuais (ator, animador, garçom...) para um evento específico.</p>
       </div>
+
+      {acabouDePublicar && <FeedbackRapido contexto="vaga_publicada" jaRespondeu={feedbackRespondido} className="mt-6" />}
 
       <nav aria-label="Resumo das vagas" className="mt-6 flex flex-wrap gap-2 text-[12.5px] font-bold">
         {precisamDeVoce.length > 0 && (

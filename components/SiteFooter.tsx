@@ -34,6 +34,7 @@ const COLUNAS = [
     links: [
       { label: "Quem somos", href: "/quem-somos" },
       { label: "Contato", href: "/contato" },
+      { label: "Enviar feedback", href: "/feedback" },
       { label: "Termos de uso", href: "/termos" },
       { label: "Privacidade", href: "/privacidade" },
     ],

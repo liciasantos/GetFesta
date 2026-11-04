@@ -10,6 +10,7 @@ import { getBairrosAction, criarBairroCustomAction } from "@/lib/actions/geo";
 import { criarPedido } from "@/lib/actions/pedidos";
 import { registrarCliente, type ActionState } from "@/lib/actions/auth";
 import { detectContactLeak } from "@/lib/contact-filter";
+import FeedbackRapido from "@/components/feedback/FeedbackRapido";
 
 /** 4 passos (antes eram 7 telas): o tipo de evento avança sozinho ao tocar;
  * data e local dividem uma tela; serviços e orçamento outra; e a descrição
@@ -56,12 +57,15 @@ export default function PublicarPedidoWizard({
   categorias,
   prefill,
   contato,
+  feedbackRespondido = true,
 }: {
   cidades: Cidade[];
   categorias: Categoria[];
   prefill: { tipoEvento?: string; cidadeId?: string; dataEvento?: string };
   /** cliente logado: nome e telefone do cadastro (o passo de contato só confirma) */
   contato?: { nome: string; telefone: string } | null;
+  /** cliente logado já respondeu a pergunta rápida "como foi publicar" */
+  feedbackRespondido?: boolean;
 }) {
   const tipoPrefill = TIPOS_EVENTO.some((t) => t.nome === prefill.tipoEvento) ? prefill.tipoEvento! : "";
   // vindo da busca da home com tudo preenchido, já começa nos serviços
@@ -168,7 +172,7 @@ export default function PublicarPedidoWizard({
   }
 
   if (resultado) {
-    return <Confirmacao pedidoId={resultado.pedidoId} nomeTemp={nomeTemp} telefoneTemp={telefoneTemp} logado={!!contato} />;
+    return <Confirmacao pedidoId={resultado.pedidoId} nomeTemp={nomeTemp} telefoneTemp={telefoneTemp} logado={!!contato} feedbackRespondido={feedbackRespondido} />;
   }
 
   const ultimo = step === STEPS.length - 1;
@@ -464,7 +468,19 @@ function Resumo({ icon, rotulo, valor, onEditar }: { icon: IconName; rotulo: str
   );
 }
 
-function Confirmacao({ pedidoId, nomeTemp, telefoneTemp, logado }: { pedidoId: string; nomeTemp: string; telefoneTemp: string; logado: boolean }) {
+function Confirmacao({
+  pedidoId,
+  nomeTemp,
+  telefoneTemp,
+  logado,
+  feedbackRespondido,
+}: {
+  pedidoId: string;
+  nomeTemp: string;
+  telefoneTemp: string;
+  logado: boolean;
+  feedbackRespondido: boolean;
+}) {
   const [showForm, setShowForm] = useState(false);
   const [state, formAction, pending] = useActionState<ActionState, FormData>(registrarCliente, undefined);
   const [, startTransition] = useTransition();
@@ -480,9 +496,12 @@ function Confirmacao({ pedidoId, nomeTemp, telefoneTemp, logado }: { pedidoId: s
       </p>
 
       {logado ? (
-        <Link href="/meus-pedidos" className={`${buttonClass("primary", "lg")} mt-6`}>
-          Acompanhar no meu painel
-        </Link>
+        <>
+          <Link href="/meus-pedidos" className={`${buttonClass("primary", "lg")} mt-6`}>
+            Acompanhar no meu painel
+          </Link>
+          <FeedbackRapido contexto="pedido_publicado" jaRespondeu={feedbackRespondido} className="mt-6" />
+        </>
       ) : !showForm ? (
         <div className="mt-6 flex flex-col items-center gap-2.5">
           <button type="button" onClick={() => setShowForm(true)} className={buttonClass("primary", "lg")}>

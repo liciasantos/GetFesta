@@ -30,6 +30,8 @@ import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import PerfilProfissionalForm from "./PerfilProfissionalForm";
 import VagasProfissionalLista, { type VagaProfissional } from "@/components/VagasProfissionalLista";
+import FeedbackRapido from "@/components/feedback/FeedbackRapido";
+import { jaRespondeuFeedback } from "@/lib/data/feedback";
 import { LarguraPorAba, ProfissionalTabsProvider, TabSection, TabShortcutButton } from "@/components/ProfissionalTabs";
 import { TAB_IDS, type Tab } from "@/lib/profissional-tabs";
 import PerfilProfissionalMobileHeader from "@/components/PerfilProfissionalMobileHeader";
@@ -136,6 +138,8 @@ export default async function PerfilProfissionalPage({
   // pra ele ver assim que entrar (a lista completa fica na aba Vagas).
   const selecionadasProximas = vagasLista.filter((v) => v.candidatura_status === "selecionado" && v.data_evento >= hoje);
   // vagas publicadas depois da última visita à aba Vagas - somam no selo até ele abrir a aba
+  const temCandidatura = vagasLista.some((v) => v.ja_candidatado);
+  const feedbackCandidaturaRespondido = temCandidatura ? await jaRespondeuFeedback(session.usuarioId, "candidatura") : true;
   const vagasNaoVistas = vagasLista.filter((v) => v.nao_vista).length;
 
   const candidaturasEmAnalise = vagas.filter(
@@ -276,6 +280,7 @@ export default async function PerfilProfissionalPage({
       <h2 className="mb-1 mt-8 text-xs font-bold uppercase tracking-wide text-muted">
         Vagas compatíveis e minhas candidaturas
       </h2>
+      {temCandidatura && <FeedbackRapido contexto="candidatura" jaRespondeu={feedbackCandidaturaRespondido} className="mb-4 mt-3" />}
       <VagasProfissionalLista vagas={vagasLista} hoje={hoje} />
 
       <div className="mt-5 rounded-xl border border-border bg-surface p-5">

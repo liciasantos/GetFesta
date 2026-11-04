@@ -2,6 +2,7 @@ import { listCategorias, listCidades } from "@/lib/data/geo";
 import { getSession } from "@/lib/auth";
 import { queryOne } from "@/lib/db";
 import { Icon } from "@/components/Icon";
+import { jaRespondeuFeedback } from "@/lib/data/feedback";
 import PublicarPedidoWizard from "./Wizard";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function PublicarPedidoPage({
 }) {
   const sp = await searchParams;
   const session = await getSession();
-  const [cidades, categorias, contato] = await Promise.all([
+  const [cidades, categorias, contato, feedbackRespondido] = await Promise.all([
     listCidades(),
     listCategorias(),
     session?.tipo === "cliente"
@@ -22,6 +23,7 @@ export default async function PublicarPedidoPage({
           [session.usuarioId]
         )
       : Promise.resolve(null),
+    session?.tipo === "cliente" ? jaRespondeuFeedback(session.usuarioId, "pedido_publicado") : Promise.resolve(true),
   ]);
 
   return (
@@ -46,6 +48,7 @@ export default async function PublicarPedidoPage({
         categorias={categorias}
         prefill={{ tipoEvento: sp.tipoEvento, cidadeId: sp.cidadeId, dataEvento: sp.dataEvento }}
         contato={contato ? { nome: contato.nome, telefone: contato.telefone ?? "" } : null}
+        feedbackRespondido={feedbackRespondido}
       />
     </div>
   );

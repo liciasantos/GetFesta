@@ -4,6 +4,7 @@ import { logoutAction } from "@/lib/actions/auth";
 import { getRegiaoAtual } from "@/lib/actions/regiao";
 import RegionPicker from "@/components/RegionPicker";
 import AccessMenu from "@/components/AccessMenu";
+import FeedbackLink from "@/components/feedback/FeedbackLink";
 
 /** Faixa fina acima do cabeçalho principal, só desktop (mobile continua com
  * tudo dentro do menu hambúrguer, sem esse problema de espaço) - assume
@@ -28,6 +29,7 @@ export default async function UtilityBar() {
               <Link href="/painel" className="text-[12px] font-bold text-white hover:underline">
                 Meu painel
               </Link>
+              <FeedbackLink className="text-[12px] font-semibold text-white/70 hover:text-white">Enviar feedback</FeedbackLink>
               <form action={logoutAction}>
                 <button className="text-[12px] font-semibold text-white/70 hover:text-white">Sair</button>
               </form>
@@ -38,6 +40,7 @@ export default async function UtilityBar() {
               <Link href="/meus-pedidos" className="text-[12px] font-bold text-white hover:underline">
                 Meus pedidos
               </Link>
+              <FeedbackLink className="text-[12px] font-semibold text-white/70 hover:text-white">Enviar feedback</FeedbackLink>
               <form action={logoutAction}>
                 <button className="text-[12px] font-semibold text-white/70 hover:text-white">Sair</button>
               </form>
@@ -48,6 +51,7 @@ export default async function UtilityBar() {
               <Link href="/perfil-profissional" className="text-[12px] font-bold text-white hover:underline">
                 Meu catálogo
               </Link>
+              <FeedbackLink className="text-[12px] font-semibold text-white/70 hover:text-white">Enviar feedback</FeedbackLink>
               <form action={logoutAction}>
                 <button className="text-[12px] font-semibold text-white/70 hover:text-white">Sair</button>
               </form>

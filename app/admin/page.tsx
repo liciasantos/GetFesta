@@ -9,6 +9,7 @@ import {
 } from "@/lib/data/admin";
 import { formatCurrencyBRL } from "@/lib/format";
 import BarChart from "@/components/admin/BarChart";
+import { resumoFeedbacks } from "@/lib/data/feedback";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +17,12 @@ export default async function AdminPage() {
   const session = await getSession();
   if (!session || session.tipo !== "admin") redirect("/entrar");
 
-  const [contagem, financeiro, cadastrosPorDia, faturamentoPorMes] = await Promise.all([
+  const [contagem, financeiro, cadastrosPorDia, faturamentoPorMes, feedbacks] = await Promise.all([
     getContagemPerfisComVariacao(),
     getFluxoCaixaResumoComVariacao(),
     getCadastrosPorDia(14),
     getFaturamentoPorMes(6),
+    resumoFeedbacks(),
   ]);
 
   return (
@@ -57,6 +59,17 @@ export default async function AdminPage() {
 
       <h2 className="mb-2 mt-8 text-[13px] font-bold uppercase tracking-wide text-muted-2">Atalhos rápidos</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Link href="/admin/feedbacks?status=novo" className="card-hover rounded-xl border border-border bg-surface p-5">
+          <div className="flex items-center gap-2 text-[14px] font-bold">
+            Feedbacks dos usuários
+            {feedbacks.novos > 0 && (
+              <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-white">{feedbacks.novos} novo{feedbacks.novos > 1 ? "s" : ""}</span>
+            )}
+          </div>
+          <p className="mt-1 text-[12.5px] text-muted">
+            Sugestões, problemas e elogios{feedbacks.media30 ? ` · nota média ${feedbacks.media30} ★ nos últimos 30 dias` : ""}.
+          </p>
+        </Link>
         <Link href="/admin/pedidos" className="card-hover rounded-xl border border-border bg-surface p-5">
           <div className="text-[14px] font-bold">Moderação de pedidos</div>
           <p className="mt-1 text-[12.5px] text-muted">Ocultar ou remover um pedido de cliente.</p>
