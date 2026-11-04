@@ -479,3 +479,37 @@ export async function getProdutoAfiliadoAdmin(id: string): Promise<ProdutoAfilia
     id,
   ]);
 }
+
+export type MetricasProdutosAdmin = {
+  resumo: { cliquesHoje: number; cliques7: number; cliques30: number; cliquesTotal: number; visualizacoes30: number };
+  porProduto: Record<string, { cliques30: number; cliquesTotal: number; visualizacoes30: number }>;
+};
+
+/** Cliques em "Ver no Mercado Livre" e visualizações das páginas de produto
+ * (tabela produto_afiliado_eventos). "Hoje" no horário de Brasília. */
+export async function getMetricasProdutosAdmin(): Promise<MetricasProdutosAdmin> {
+  const [resumo, linhas] = await Promise.all([
+    queryOne<MetricasProdutosAdmin["resumo"]>(
+      `SELECT count(*) FILTER (WHERE tipo = 'clique' AND (criado_em AT TIME ZONE 'America/Sao_Paulo')::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date)::int AS "cliquesHoje",
+              count(*) FILTER (WHERE tipo = 'clique' AND criado_em > now() - interval '7 days')::int AS "cliques7",
+              count(*) FILTER (WHERE tipo = 'clique' AND criado_em > now() - interval '30 days')::int AS "cliques30",
+              count(*) FILTER (WHERE tipo = 'clique')::int AS "cliquesTotal",
+              count(*) FILTER (WHERE tipo = 'visualizacao' AND criado_em > now() - interval '30 days')::int AS "visualizacoes30"
+         FROM produto_afiliado_eventos`
+    ),
+    query<{ produto_id: string; cliques30: number; cliques_total: number; visualizacoes30: number }>(
+      `SELECT produto_id,
+              count(*) FILTER (WHERE tipo = 'clique' AND criado_em > now() - interval '30 days')::int AS cliques30,
+              count(*) FILTER (WHERE tipo = 'clique')::int AS cliques_total,
+              count(*) FILTER (WHERE tipo = 'visualizacao' AND criado_em > now() - interval '30 days')::int AS visualizacoes30
+         FROM produto_afiliado_eventos
+        GROUP BY produto_id`
+    ),
+  ]);
+  return {
+    resumo: resumo ?? { cliquesHoje: 0, cliques7: 0, cliques30: 0, cliquesTotal: 0, visualizacoes30: 0 },
+    porProduto: Object.fromEntries(
+      linhas.map((l) => [l.produto_id, { cliques30: l.cliques30, cliquesTotal: l.cliques_total, visualizacoes30: l.visualizacoes30 }])
+    ),
+  };
+}

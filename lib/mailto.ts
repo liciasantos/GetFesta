@@ -19,3 +19,11 @@ export function buildContratarPlanoMailto(nomeFantasia: string, planoNome: strin
   } pra finalizar o pagamento e ativar no GetFesta.`;
   return `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
 }
+
+/** Link mailto pra empresa renovar o Destaque da semana (fallback quando o
+ * WhatsApp de suporte não está configurado - ver lib/destaques/aviso-renovacao.ts). */
+export function buildRenovarDestaqueMailto(nomeFantasia: string, categoria: string): string {
+  const assunto = `Quero renovar o Destaque da semana — ${nomeFantasia}`;
+  const corpo = `Olá! Sou ${nomeFantasia} e quero renovar meu Destaque da semana (${categoria}) por mais um mês.`;
+  return `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+}

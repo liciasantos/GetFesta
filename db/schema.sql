@@ -1074,3 +1074,7 @@ CREATE INDEX IF NOT EXISTS idx_feedbacks_usuario ON feedbacks(usuario_id, criado
 -- a pessoa gostaria que a GetFesta tivesse. Idempotente.
 ALTER TABLE feedbacks ADD COLUMN IF NOT EXISTS nota_nps SMALLINT CHECK (nota_nps BETWEEN 0 AND 10);
 ALTER TABLE feedbacks ADD COLUMN IF NOT EXISTS desejo TEXT;
+
+-- Quando o e-mail "seu Destaque da semana está acabando" foi enviado (um por
+-- anúncio). Ver lib/destaques/aviso-renovacao.ts. Idempotente.
+ALTER TABLE banners_categoria ADD COLUMN IF NOT EXISTS aviso_renovacao_em TIMESTAMPTZ;

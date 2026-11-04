@@ -6,6 +6,7 @@ import {
   getContagemPerfisComVariacao,
   getFaturamentoPorMes,
   getFluxoCaixaResumoComVariacao,
+  getMetricasProdutosAdmin,
 } from "@/lib/data/admin";
 import { formatCurrencyBRL } from "@/lib/format";
 import BarChart from "@/components/admin/BarChart";
@@ -17,12 +18,13 @@ export default async function AdminPage() {
   const session = await getSession();
   if (!session || session.tipo !== "admin") redirect("/entrar");
 
-  const [contagem, financeiro, cadastrosPorDia, faturamentoPorMes, feedbacks] = await Promise.all([
+  const [contagem, financeiro, cadastrosPorDia, faturamentoPorMes, feedbacks, produtos] = await Promise.all([
     getContagemPerfisComVariacao(),
     getFluxoCaixaResumoComVariacao(),
     getCadastrosPorDia(14),
     getFaturamentoPorMes(6),
     resumoFeedbacks(),
+    getMetricasProdutosAdmin(),
   ]);
 
   return (
@@ -84,6 +86,10 @@ export default async function AdminPage() {
           <div className="text-[14px] font-bold">Produtos para sua festa</div>
           <p className="mt-1 text-[12.5px] text-muted">
             Cadastrar e gerenciar fantasias e acessórios afiliados do Mercado Livre.
+          </p>
+          <p className="mt-2 text-[12.5px] font-bold text-accent-dark">
+            {produtos.resumo.cliques30.toLocaleString("pt-BR")} {produtos.resumo.cliques30 === 1 ? "clique" : "cliques"} nos últimos
+            30 dias · {produtos.resumo.cliquesHoje} hoje
           </p>
         </Link>
         <Link href="/admin/permutas" className="card-hover rounded-xl border border-border bg-surface p-5">

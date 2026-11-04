@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getPermutaConfig, hojeISO, sincronizarPermutas } from "@/lib/data/permuta";
 import { avisarEmpresa } from "@/lib/permuta/notificacoes";
+import { avisarDestaquesAcabando } from "@/lib/destaques/aviso-renovacao";
 
 function somarDias(iso: string, dias: number) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -10,6 +11,7 @@ function somarDias(iso: string, dias: number) {
 
 /**
  * Roda diariamente (ver vercel.json):
+ *  - e-mail de renovação do Destaque da semana (lib/destaques/aviso-renovacao.ts);
  *  - confirma automaticamente entregas vencidas e conclui acordos (mesma
  *    rotina que as páginas de permuta rodam ao abrir);
  *  - lembra quem recebeu um serviço ontem de confirmar e avaliar;
@@ -21,8 +23,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  // aproveita este cron diário: e-mail de renovação do Destaque da semana
+  // (5 dias antes de acabar) - independe da permuta estar ativa
+  const avisosDestaque = await avisarDestaquesAcabando();
+
   const cfg = await getPermutaConfig();
-  if (!cfg.ativa) return NextResponse.json({ ativa: false });
+  if (!cfg.ativa) return NextResponse.json({ ativa: false, avisosDestaque });
   await sincronizarPermutas(cfg);
 
   const hoje = hojeISO();
@@ -65,5 +71,5 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ lembretesConfirmar: paraConfirmar.length, lembretesEntrega: chegando.length });
+  return NextResponse.json({ lembretesConfirmar: paraConfirmar.length, lembretesEntrega: chegando.length, avisosDestaque });
 }
