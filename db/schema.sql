@@ -1042,3 +1042,7 @@ CREATE INDEX IF NOT EXISTS idx_whatsapp_fila_enviado_em ON whatsapp_fila(enviado
 
 -- vagas_vistas_em (migration 2026-10-11_vagas_vistas.sql)
 ALTER TABLE profissionais ADD COLUMN IF NOT EXISTS vagas_vistas_em TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- reforço de vagas abertas (migration 2026-11-04_vaga_reforco.sql)
+ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS reforcos_enviados INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS ultimo_reforco_em TIMESTAMPTZ;

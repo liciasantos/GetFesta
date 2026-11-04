@@ -17,6 +17,8 @@ const TIPO_LABEL: Record<string, string> = {
   vaga_selecionado: "Escolhido p/ vaga",
   vaga_desistencia: "Desistência",
   lembrete_vaga: "Lembrete",
+  vaga_reforco: "Reforço de vaga",
+  vaga_reforco_empresa: "Reforço (empresa)",
 };
 
 const STATUS_COR: Record<string, string> = {

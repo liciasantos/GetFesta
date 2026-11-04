@@ -12,6 +12,12 @@ export type WhatsAppConfig = {
   pedidos: boolean;
   vagas: boolean;
   lembretes: boolean;
+  /** Reforço de vaga ainda aberta pros profissionais do perfil (ver
+   * enfileirarReforcosVagas): no máx. 2 por vaga, 1 mensagem por dia e 2 por
+   * semana pra cada profissional, com várias vagas juntas numa mensagem só. */
+  reforcoVagas: boolean;
+  /** Dias depois de publicada (sem fechar) até o primeiro reforço. */
+  reforcoDias: number;
   /** Pausa aleatória entre uma mensagem e outra (segundos) - número com
    * envio em rajada é o que mais leva o WhatsApp a bloquear. */
   intervaloMin: number;
@@ -28,6 +34,8 @@ export const WHATSAPP_PADRAO: WhatsAppConfig = {
   pedidos: true,
   vagas: true,
   lembretes: true,
+  reforcoVagas: true,
+  reforcoDias: 5,
   intervaloMin: 8,
   intervaloMax: 20,
   limiteDiario: 200,
@@ -52,11 +60,14 @@ export type TipoAviso =
   | "candidatura_nova"
   | "vaga_selecionado"
   | "vaga_desistencia"
-  | "lembrete_vaga";
+  | "lembrete_vaga"
+  | "vaga_reforco"
+  | "vaga_reforco_empresa";
 
 /** Qual chave da config controla cada tipo (boas-vindas sempre sai). */
-export function eventoDoTipo(tipo: TipoAviso): "pedidos" | "vagas" | "lembretes" | null {
+export function eventoDoTipo(tipo: TipoAviso): "pedidos" | "vagas" | "lembretes" | "reforcoVagas" | null {
   if (tipo === "pedido_novo") return "pedidos";
+  if (tipo === "vaga_reforco" || tipo === "vaga_reforco_empresa") return "reforcoVagas";
   if (tipo === "lembrete_vaga") return "lembretes";
   if (tipo === "boas_vindas") return null;
   return "vagas";

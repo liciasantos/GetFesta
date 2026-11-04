@@ -117,6 +117,8 @@ export async function salvarConfigWhatsApp(_prev: WhatsAppActionState, formData:
     pedidos: formData.get("pedidos") === "on",
     vagas: formData.get("vagas") === "on",
     lembretes: formData.get("lembretes") === "on",
+    reforcoVagas: formData.get("reforcoVagas") === "on",
+    reforcoDias: num("reforcoDias", 2, 30),
     intervaloMin: num("intervaloMin", 3, 300),
     intervaloMax: num("intervaloMax", 3, 600),
     limiteDiario: num("limiteDiario", 1, 2000),

@@ -56,6 +56,15 @@ export function WhatsAppConfigForm({ cfg }: { cfg: WhatsAppConfig }) {
         <Check name="vagas" label="Vagas" hint="Vaga nova, candidatura, escolha, desistência" defaultChecked={cfg.vagas} />
         <Check name="lembretes" label="Lembretes" hint="Véspera do evento (a partir das 9h)" defaultChecked={cfg.lembretes} />
       </div>
+      <div className="grid gap-3 rounded-lg bg-surface-alt/60 p-3 sm:grid-cols-[1fr_160px] sm:items-end">
+        <Check
+          name="reforcoVagas"
+          label="Reforço de vagas abertas"
+          hint="Vaga sem fechar recebe até 2 reforços pros profissionais do perfil que ainda não se candidataram. Cada profissional recebe no máximo 1 por dia e 2 por semana, com as vagas juntas numa mensagem."
+          defaultChecked={cfg.reforcoVagas}
+        />
+        <Num name="reforcoDias" label="1º reforço após (dias)" value={cfg.reforcoDias} />
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Num name="intervaloMin" label="Pausa mín. (s)" value={cfg.intervaloMin} />
         <Num name="intervaloMax" label="Pausa máx. (s)" value={cfg.intervaloMax} />

@@ -188,3 +188,140 @@ export async function enfileirarLembretes(): Promise<number> {
   }
   return n;
 }
+
+// ---------------------------------------------------------------------
+// REFORÇO DE VAGAS AINDA ABERTAS
+// ---------------------------------------------------------------------
+
+type VagaReforco = VagaInfo & {
+  reforcos_enviados: number;
+  candidatos: number;
+  vagas_restantes: number;
+  dias_para_evento: number;
+  profissionais: string[];
+};
+
+const MAX_VAGAS_POR_MENSAGEM = 3;
+const MAX_REFORCOS_SEMANA = 2;
+
+/**
+ * Uma vez por dia (chamado pelo /api/whatsapp/processar): vagas abertas que
+ * ainda não fecharam ganham um reforço pros profissionais do perfil.
+ *
+ * Pra não virar spam:
+ * - vaga: 1º reforço `reforcoDias` dias depois de publicada; 2º (último) só
+ *   quando faltam até 4 dias pro evento e 3+ dias depois do 1º. Evento a
+ *   menos de 2 dias não recebe (não dá tempo de combinar).
+ * - profissional: só quem ativou o WhatsApp, combina com a vaga (função,
+ *   estado, gênero), ainda não se candidatou e está livre na data/horário;
+ *   no máximo 1 mensagem de reforço por dia e 2 por semana - várias vagas
+ *   viram uma mensagem só (até 3, as mais próximas).
+ * - empresa: no 1º reforço de uma vaga sem nenhum candidato, um aviso com
+ *   quantos profissionais foram lembrados e uma dica.
+ */
+export async function enfileirarReforcosVagas(diasPrimeiro: number): Promise<{ vagas: number; mensagens: number }> {
+  const vagas = await query<VagaReforco>(
+    `SELECT v.id, v.empresa_id, v.titulo, cp.nome AS categoria_nome, e.nome_fantasia, ci.nome AS cidade_nome,
+            to_char(v.data_evento, 'DD/MM') AS data, to_char(v.hora_inicio, 'HH24"h"MI') AS hora,
+            v.reforcos_enviados,
+            (SELECT count(*)::int FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id) AS candidatos,
+            v.vagas_desejadas - (SELECT count(*)::int FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id AND vc.status = 'selecionado') AS vagas_restantes,
+            (v.data_evento - (now() AT TIME ZONE 'America/Sao_Paulo')::date)::int AS dias_para_evento,
+            COALESCE((
+              SELECT array_agg(p.usuario_id)
+                FROM profissionais p
+                JOIN usuarios u ON u.id = p.usuario_id AND u.whatsapp_avisos AND u.ativo AND NOT u.banido
+                JOIN bairros pb ON pb.id = p.bairro_id
+                JOIN cidades pci ON pci.id = pb.cidade_id
+               WHERE pci.estado = ci.estado
+                 AND (v.sexo_desejado = 'indiferente' OR v.sexo_desejado = p.sexo)
+                 AND EXISTS (SELECT 1 FROM profissional_categorias pc
+                              WHERE pc.profissional_id = p.usuario_id AND pc.categoria_id = v.categoria_profissional_id)
+                 AND NOT EXISTS (SELECT 1 FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id AND vc.profissional_id = p.usuario_id)
+                 -- livre na data: sem dia inteiro bloqueado nem horário que bata com o da vaga
+                 AND NOT EXISTS (
+                   SELECT 1 FROM profissional_dias_indisponiveis b
+                    WHERE b.profissional_id = p.usuario_id AND b.data = v.data_evento
+                      AND (b.hora_inicio IS NULL
+                           OR (b.hora_inicio < v.hora_inicio + make_interval(mins => round(v.duracao_horas * 60)::int)
+                               AND b.hora_fim > v.hora_inicio))
+                 )
+            ), '{}') AS profissionais
+       FROM vagas_profissionais v
+       JOIN categorias_profissionais cp ON cp.id = v.categoria_profissional_id
+       JOIN empresas e ON e.usuario_id = v.empresa_id
+       JOIN cidades ci ON ci.id = v.cidade_id
+      WHERE v.status = 'aberta'
+        AND v.data_evento >= (now() AT TIME ZONE 'America/Sao_Paulo')::date + 2
+        AND (
+          (v.reforcos_enviados = 0 AND v.criado_em <= now() - make_interval(days => $1::int))
+          OR (v.reforcos_enviados = 1
+              AND v.data_evento <= (now() AT TIME ZONE 'America/Sao_Paulo')::date + 4
+              AND v.ultimo_reforco_em <= now() - interval '3 days')
+        )
+      ORDER BY v.data_evento`,
+    [diasPrimeiro]
+  );
+  const elegiveis = vagas.filter((v) => v.vagas_restantes > 0);
+  if (elegiveis.length === 0) return { vagas: 0, mensagens: 0 };
+
+  // profissional -> vagas (já em ordem de data, as mais próximas primeiro)
+  const porProfissional = new Map<string, VagaReforco[]>();
+  for (const v of elegiveis) {
+    for (const p of v.profissionais) {
+      const lista = porProfissional.get(p) ?? [];
+      lista.push(v);
+      porProfissional.set(p, lista);
+    }
+  }
+
+  // limite semanal (e diário, pela chave) de reforços por profissional
+  const ids = [...porProfissional.keys()];
+  const recentes = ids.length
+    ? await query<{ usuario_id: string; n: number }>(
+        `SELECT usuario_id, count(*)::int AS n FROM whatsapp_fila
+          WHERE tipo = 'vaga_reforco' AND usuario_id = ANY($1::uuid[]) AND criado_em > now() - interval '7 days'
+          GROUP BY usuario_id`,
+        [ids]
+      )
+    : [];
+  const naSemana = new Map(recentes.map((r) => [r.usuario_id, r.n]));
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const alcancePorVaga = new Map<string, number>();
+  let mensagens = 0;
+
+  for (const [profissionalId, lista] of porProfissional) {
+    if ((naSemana.get(profissionalId) ?? 0) >= MAX_REFORCOS_SEMANA) continue;
+    const escolhidas = lista.slice(0, MAX_VAGAS_POR_MENSAGEM);
+    const linha = (v: VagaReforco) => `• ${nomeDaVaga(v)} · ${v.nome_fantasia}\n   ${v.data} às ${v.hora} · ${v.cidade_nome}`;
+    const texto =
+      escolhidas.length === 1
+        ? `👀 *Essa vaga ainda está aberta e combina com você*\n\n${linha(escolhidas[0])}\n\nCandidate-se:\n${urlSite()}/vaga/${escolhidas[0].id}`
+        : `👀 *Vagas ainda abertas que combinam com você*\n\n${escolhidas.map(linha).join("\n")}` +
+          (lista.length > escolhidas.length ? `\n…e mais ${lista.length - escolhidas.length}` : "") +
+          `\n\nVeja todas e candidate-se:\n${urlSite()}/perfil-profissional?tab=vagas`;
+    const n = await enfileirar("vaga_reforco", [{ usuarioId: profissionalId, chave: `reforco:${profissionalId}:${hoje}`, texto }]);
+    if (n > 0) {
+      mensagens++;
+      for (const v of escolhidas) alcancePorVaga.set(v.id, (alcancePorVaga.get(v.id) ?? 0) + 1);
+    }
+  }
+
+  for (const v of elegiveis) {
+    await query(`UPDATE vagas_profissionais SET reforcos_enviados = reforcos_enviados + 1, ultimo_reforco_em = now() WHERE id = $1`, [v.id]);
+    const alcance = alcancePorVaga.get(v.id) ?? 0;
+    if (v.reforcos_enviados === 0 && v.candidatos === 0 && alcance > 0) {
+      await enfileirar("vaga_reforco_empresa", [
+        {
+          usuarioId: v.empresa_id,
+          chave: `reforco_empresa:${v.id}`,
+          texto:
+            `📣 *Reforçamos a sua vaga*\n\n${nomeDaVaga(v)} (${v.data}) ainda não teve candidatos, então hoje lembramos ` +
+            `${alcance} ${alcance === 1 ? "profissional" : "profissionais"} do perfil.\n\n` +
+            `Dica: um valor informado e uma descrição com o que a pessoa vai fazer costumam atrair mais candidatos.\n${urlSite()}/painel/vagas/${v.id}`,
+        },
+      ]);
+    }
+  }
+  return { vagas: elegiveis.length, mensagens };
+}
