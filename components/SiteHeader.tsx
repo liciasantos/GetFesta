@@ -104,11 +104,15 @@ export default async function SiteHeader() {
           <Link href="/" className="hidden hover:text-text lg:inline">
             Início
           </Link>
+          {/* tablet (768-1023px): rótulos curtos - os completos não cabiam e
+              empurravam o "Publicar pedido" pra fora da tela */}
           <Link href="/busca" className="hover:text-text">
-            Buscar fornecedores
+            <span className="lg:hidden">Buscar</span>
+            <span className="hidden lg:inline">Buscar fornecedores</span>
           </Link>
           <Link href="/produtos" className="inline-flex items-center gap-1.5 hover:text-text">
-            Produtos para sua festa
+            <span className="lg:hidden">Produtos</span>
+            <span className="hidden lg:inline">Produtos para sua festa</span>
             <span className="hidden rounded-full bg-gold-soft px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#8a6300] lg:inline">
               Novo
             </span>

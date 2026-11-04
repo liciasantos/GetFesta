@@ -38,7 +38,7 @@ export default function LegalTextForm({
     <div className="rounded-xl border border-border bg-surface p-5">
       <h2 className="text-[14px] font-bold">{label}</h2>
       <p className="mt-1 text-[12px] text-muted">
-        Use linhas começando com "## " pra título de seção, "- " pra item de lista, "**texto**" pra negrito, e linha
+        Use linhas começando com “## ” pra título de seção, “- ” pra item de lista, “**texto**” pra negrito, e linha
         em branco pra separar parágrafos.
       </p>
       <textarea

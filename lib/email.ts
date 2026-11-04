@@ -9,7 +9,7 @@ const FROM_PADRAO = "GetFesta <onboarding@resend.dev>";
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    // eslint-disable-next-line no-console
+     
     console.warn("RESEND_API_KEY nao configurada - email nao enviado:", subject, "para", to);
     return;
   }
@@ -29,11 +29,11 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
       }),
     });
     if (!res.ok) {
-      // eslint-disable-next-line no-console
+       
       console.error("Falha ao enviar email via Resend:", res.status, await res.text());
     }
   } catch (err) {
-    // eslint-disable-next-line no-console
+     
     console.error("Erro ao chamar a API do Resend:", err);
   }
 }

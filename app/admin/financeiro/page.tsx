@@ -23,7 +23,7 @@ export default async function AdminFinanceiroPage() {
       </Link>
       <h1 className="mb-1 mt-3 text-xl font-extrabold">Fluxo de caixa</h1>
       <p className="text-sm text-muted">
-        Todo pagamento marcado como pago em "Pagamentos das empresas" entra aqui automaticamente.
+        Todo pagamento marcado como pago em “Pagamentos das empresas” entra aqui automaticamente.
       </p>
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">

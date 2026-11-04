@@ -21,7 +21,7 @@ export default async function AdminCategoriasCompativeisPage() {
       <h1 className="mb-1 mt-3 text-xl font-extrabold">Compatibilidade entre profissionais e empresas</h1>
       <p className="mb-6 text-sm text-muted">
         Marque quais categorias de empresa fazem sentido pra cada função de profissional — isso controla quem
-        aparece em "Buscar profissionais" no painel de cada empresa (ex.: um Cozinheiro faz sentido pra Buffet, não
+        aparece em “Buscar profissionais” no painel de cada empresa (ex.: um Cozinheiro faz sentido pra Buffet, não
         pra Fotografia). Clicar já salva na hora.
       </p>
 

@@ -2,7 +2,7 @@ import { Pool, type QueryResultRow } from "pg";
 
 // Singleton do pool de conexoes - reaproveitado entre hot-reloads do Next.js em dev.
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __pgPool: Pool | undefined;
 }
 
