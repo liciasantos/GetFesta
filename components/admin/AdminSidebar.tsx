@@ -40,6 +40,12 @@ const GRUPOS: Grupo[] = [
         icon: `<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>`,
       },
       {
+        href: "/admin/anuncios",
+        label: "Anúncios pagos",
+        match: (p) => p.startsWith("/admin/anuncios"),
+        icon: `<path d="M3 10v4a1 1 0 0 0 1 1h2l8 4V5L6 9H4a1 1 0 0 0-1 1Z"/><path d="M17 9a4 4 0 0 1 0 6"/>`,
+      },
+      {
         href: "/admin/aparencia",
         label: "Aparência",
         match: (p) => p.startsWith("/admin/aparencia"),

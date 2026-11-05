@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { buttonClass } from "@/components/ui";
 import BgImage from "@/components/BgImage";
 import CalculadoraEventosForm from "@/components/CalculadoraEventosForm";
+import ComoFuncionaClienteReels from "@/components/ComoFuncionaClienteReels";
 
 export const metadata: Metadata = {
   title: "Calculadora de Festa Grátis: Quanto Comprar de Comida e Bebida",
@@ -144,12 +145,21 @@ export default async function ClientesPage() {
         </div>
       </section>
 
-      {/* COMO FUNCIONA */}
-      <section className="border-t border-border bg-surface-alt px-6 py-16 sm:py-20">
+      {/* COMO FUNCIONA — vídeo de 1 minuto (saiu da home, que é área nobre)
+          + os passos */}
+      <section id="como-funciona" className="scroll-mt-20 border-t border-border bg-surface-alt px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-5xl">
-          <span className="section-kicker">Como funciona</span>
-          <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Do pedido ao fornecedor fechado</h2>
-          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
+            <div className="max-w-md text-center lg:text-left">
+              <span className="section-kicker justify-center lg:justify-start">Como funciona, em 1 minuto</span>
+              <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Do pedido ao fornecedor fechado</h2>
+              <p className="mt-1.5 text-[13.5px] text-muted">
+                Publique o pedido, receba propostas de fornecedores da sua região e combine tudo direto no WhatsApp.
+              </p>
+            </div>
+            <ComoFuncionaClienteReels />
+          </div>
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-3">
             <PassoCard n="1" titulo="Monte seu pedido" texto="Conte o que precisa pra sua festa — leva menos de 2 minutos, e você não precisa criar conta agora." />
             <PassoCard n="2" titulo="Receba propostas" texto="Empresas da sua região com interesse liberam contato direto com você." />
             <PassoCard n="3" titulo="Feche pelo WhatsApp" texto="Negocie direto com o fornecedor, sem intermediação nem comissão sobre o valor da festa." />

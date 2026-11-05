@@ -1,3 +1,4 @@
+import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { redirect } from "next/navigation";
@@ -144,6 +145,8 @@ export default async function PainelClientePage() {
             ))}
           </div>
         )}
+
+        <AnunciosPagos local="painel_cliente" colunas={2} className="mt-8" />
       </div>
     </div>
   );

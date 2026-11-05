@@ -31,7 +31,7 @@ import MiniPedidoForm from "@/components/MiniPedidoForm";
 import PedidosCarousel from "@/components/PedidosCarousel";
 import DestaquesGrid from "@/components/DestaquesGrid";
 import HelpIcon from "@/components/HelpIcon";
-import ComoFuncionaClienteReels from "@/components/ComoFuncionaClienteReels";
+import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 
@@ -123,23 +123,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* VÍDEO EXPLICATIVO — mockup estilo Reels/Stories, formato vertical,
-          pra passar o "como funciona" de um jeito rápido e visual antes do
-          feed de pedidos. Autoplay com barra de progresso tipo Stories;
-          pausa no hover e aceita navegação manual (toque nas laterais). */}
-      <section className="reveal border-b border-border bg-surface-alt/60 px-6 py-16 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
-          <div className="max-w-md text-center lg:text-left">
-            <span className="section-kicker justify-center lg:justify-start">Como funciona, em 1 minuto</span>
-            <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Veja a GetFesta funcionando na prática</h2>
-            <p className="mt-1.5 text-[13.5px] text-muted">
-              Publique o pedido, receba propostas de fornecedores da sua região e combine tudo direto no WhatsApp.
-            </p>
-          </div>
-          <ComoFuncionaClienteReels />
-        </div>
-      </section>
-
       {/* PEDIDOS FEED — carrossel */}
       <section className="reveal border-b border-border px-6 pb-16 pt-[58px] sm:pb-20 sm:pt-[72px]">
         <div className="mx-auto max-w-6xl">
@@ -156,6 +139,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ANÚNCIOS PAGOS — serviços de parceiros (não fornecedores), com tarja
+          "Anúncio pago". Administrado em /admin/anuncios; some se não houver. */}
+      <AnunciosPagos local="home" secao />
 
       {/* COMO FUNCIONA — imagem full-bleed com faixa de passos numerados por
           cima, inspirado numa referencia de site de turismo que o usuario
@@ -396,7 +383,7 @@ export default async function HomePage() {
               titulo="Sou cliente"
               texto="Está organizando uma festa e precisa de fornecedores de confiança?"
               links={[
-                { label: "Como funciona", href: "/#como-funciona" },
+                { label: "Como funciona, em 1 minuto", href: "/clientes#como-funciona" },
                 { label: "Buscar fornecedores", href: "/busca" },
                 { label: "Publicar pedido grátis", href: "/publicar-pedido" },
               ]}

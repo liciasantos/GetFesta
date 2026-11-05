@@ -31,6 +31,7 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 import PerfilProfissionalForm from "./PerfilProfissionalForm";
 import VagasProfissionalLista, { type VagaProfissional } from "@/components/VagasProfissionalLista";
 import FeedbackRapido from "@/components/feedback/FeedbackRapido";
+import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import { jaRespondeuFeedback } from "@/lib/data/feedback";
 import { LarguraPorAba, ProfissionalTabsProvider, TabSection, TabShortcutButton } from "@/components/ProfissionalTabs";
 import { TAB_IDS, type Tab } from "@/lib/profissional-tabs";
@@ -234,6 +235,7 @@ export default async function PerfilProfissionalPage({
           convite="Saiba na hora quando surgir uma vaga para você ou quando uma empresa te escolher."
         />
       </div>
+      <AnunciosPagos local="painel_profissional" colunas={2} className="mt-8" />
       </TabSection>
 
       <TabSection tab="perfil">

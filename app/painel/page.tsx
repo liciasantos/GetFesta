@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -219,6 +220,8 @@ export default async function PainelPage() {
             </div>
           ))}
         </div>
+
+        <AnunciosPagos local="painel_empresa" colunas={2} className="mt-8" />
       </div>
 
       {/* coluna direita - só a partir do lg: (na tablet/mobile essas infos já
