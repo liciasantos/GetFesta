@@ -64,7 +64,7 @@ export default async function AdminFeedbacksPage({ searchParams }: { searchParam
       <h1 className="text-xl font-extrabold">Feedbacks dos usuários</h1>
       <p className="mt-1 text-sm text-muted">
         Enviados em “Enviar feedback” (menu da conta e rodapé) e nas perguntas rápidas depois de publicar pedido, publicar vaga ou se candidatar.
-        Cada novo feedback também chega por e-mail para as contas de admin.
+        Cada novo feedback também chega por e-mail em contato@getfesta.com.br.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">

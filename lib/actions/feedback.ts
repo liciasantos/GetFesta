@@ -46,10 +46,13 @@ function limparDispositivo(v: FormDataEntryValue | null): string | null {
   return ["celular", "tablet", "computador"].includes(s) ? s : null;
 }
 
-/** E-mail pra cada conta de admin. Nunca lança erro. */
+/** Caixa que recebe o aviso de cada feedback novo. */
+const EMAIL_AVISO_FEEDBACK = "contato@getfesta.com.br";
+
+/** E-mail de aviso para a caixa de contato da GetFesta. Nunca lança erro. */
 async function avisarAdmins(id: string) {
   try {
-    const [fb, admins] = await Promise.all([
+    const [fb] = await Promise.all([
       queryOne<{
         perfil: string;
         tipo: string;
@@ -73,11 +76,8 @@ async function avisarAdmins(id: string) {
           WHERE f.id = $1`,
         [id],
       ),
-      query<{ email: string }>(
-        `SELECT email FROM usuarios WHERE tipo = 'admin' AND email IS NOT NULL`,
-      ),
     ]);
-    if (!fb || admins.length === 0) return;
+    if (!fb) return;
 
     const tipoLabel =
       fb.nota_nps !== null
@@ -137,9 +137,9 @@ async function avisarAdmins(id: string) {
       bodyHtml: corpo,
       ctaLabel: "Ver no admin",
       ctaUrl: `${getAppUrl()}/admin/feedbacks`,
-      footerNote: "Você recebe este e-mail por ser administrador da GetFesta.",
+      footerNote: "Aviso automático de feedback dos usuários da GetFesta.",
     });
-    for (const a of admins) await sendEmail({ to: a.email, subject, html });
+    await sendEmail({ to: EMAIL_AVISO_FEEDBACK, subject, html });
   } catch (err) {
     console.error("Falha ao avisar admins do feedback:", err);
   }
