@@ -32,6 +32,9 @@ import PerfilProfissionalForm from "./PerfilProfissionalForm";
 import VagasProfissionalLista, { type VagaProfissional } from "@/components/VagasProfissionalLista";
 import FeedbackRapido from "@/components/feedback/FeedbackRapido";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
+import AvaliacaoPendenteCard from "@/components/avaliacao-empresa/AvaliacaoPendenteCard";
+import SituacaoAvaliacao from "@/components/avaliacao-empresa/SituacaoAvaliacao";
+import { listAvaliacoesEmpresaPendentes, notasEmpresas, situacaoAvaliacaoVagas } from "@/lib/data/avaliacoes-empresa";
 import { jaRespondeuFeedback } from "@/lib/data/feedback";
 import { LarguraPorAba, ProfissionalTabsProvider, TabSection, TabShortcutButton } from "@/components/ProfissionalTabs";
 import { TAB_IDS, type Tab } from "@/lib/profissional-tabs";
@@ -71,6 +74,15 @@ export default async function PerfilProfissionalPage({
   ]);
   if (!perfil) redirect("/entrar");
 
+  const [avaliacoesPendentes, situacaoAvaliacao, notasDasEmpresas] = await Promise.all([
+    listAvaliacoesEmpresaPendentes(session.usuarioId),
+    situacaoAvaliacaoVagas(
+      session.usuarioId,
+      vagasConcluidas.map((v) => v.id)
+    ),
+    notasEmpresas(vagas.map((v) => v.empresa_id)),
+  ]);
+
   // Datas como YYYY-MM-DD e "hoje" no fuso de Brasília calculado aqui, no servidor
   // (o componente de lista é client e não deve chamar new Date() no render).
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -95,6 +107,7 @@ export default async function PerfilProfissionalPage({
     vagas_desejadas: v.vagas_desejadas,
     vagas_selecionadas: v.vagas_selecionadas,
     nao_vista: v.nao_vista,
+    empresa_nota: notasDasEmpresas[v.empresa_id] ?? null,
   }));
 
   const emailContato = config[CONFIG_CONTATO_EMAIL];
@@ -212,6 +225,8 @@ export default async function PerfilProfissionalPage({
         </div>
       )}
 
+      <AvaliacaoPendenteCard pendentes={avaliacoesPendentes} />
+
       <TabSection tab="painel">
       <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <PainelKpi value={vagas.length} label="Vagas compatíveis" />
@@ -235,7 +250,6 @@ export default async function PerfilProfissionalPage({
           convite="Saiba na hora quando surgir uma vaga para você ou quando uma empresa te escolher."
         />
       </div>
-      <AnunciosPagos local="painel_profissional" colunas={2} className="mt-8" />
       </TabSection>
 
       <TabSection tab="perfil">
@@ -302,9 +316,12 @@ export default async function PerfilProfissionalPage({
                   <span className="font-bold">{v.categoria_nome}</span> · {v.empresa_nome_fantasia}
                   <div className="text-[11px] text-muted-2">{formatDateBR(v.data_evento)}</div>
                 </div>
-                <span className="whitespace-nowrap text-[11px] font-semibold text-muted-2">
-                  {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
-                </span>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-muted-2">
+                    {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
+                  </span>
+                  <SituacaoAvaliacao vagaId={v.id} situacao={situacaoAvaliacao[v.id]} />
+                </div>
               </div>
             ))}
           </div>
@@ -368,6 +385,10 @@ export default async function PerfilProfissionalPage({
         />
       </div>
       </TabSection>
+
+      {/* fora das abas: aparece em qualquer aba (a "Perfil" é a que abre por
+          padrão e a "Painel" não existe no menu do celular) */}
+      <AnunciosPagos local="painel_profissional" colunas={2} className="mt-10" />
       </LarguraPorAba>
       </div>
     </div>

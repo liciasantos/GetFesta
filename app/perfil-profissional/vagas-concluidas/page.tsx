@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { listVagasConcluidasProfissional, countVagasConcluidasProfissional } from "@/lib/data/vagas";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
 import Pagination from "@/components/Pagination";
+import SituacaoAvaliacao from "@/components/avaliacao-empresa/SituacaoAvaliacao";
+import { situacaoAvaliacaoVagas } from "@/lib/data/avaliacoes-empresa";
 
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 10;
@@ -25,6 +27,10 @@ export default async function VagasConcluidasProfissionalPage({
     countVagasConcluidasProfissional(session.usuarioId),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const situacao = await situacaoAvaliacaoVagas(
+    session.usuarioId,
+    vagas.map((v) => v.id)
+  );
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
@@ -48,9 +54,12 @@ export default async function VagasConcluidasProfissionalPage({
                 <span className="font-bold">{nomeDaVaga(v)}</span> · {v.empresa_nome_fantasia}
                 <div className="text-[11px] text-muted-2">{formatDateBR(v.data_evento)}</div>
               </div>
-              <span className="whitespace-nowrap text-[11px] font-semibold text-muted-2">
-                {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
-              </span>
+              <div className="flex flex-col items-end gap-1">
+                <span className="whitespace-nowrap text-[11px] font-semibold text-muted-2">
+                  {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
+                </span>
+                <SituacaoAvaliacao vagaId={v.id} situacao={situacao[v.id]} />
+              </div>
             </div>
           ))}
         </div>

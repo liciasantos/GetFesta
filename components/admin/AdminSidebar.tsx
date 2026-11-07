@@ -139,6 +139,12 @@ const GRUPOS: Grupo[] = [
         icon: `<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10c0 3 2 5 5 5"/>`,
       },
       {
+        href: "/admin/avaliacoes-empresas",
+        label: "Avaliações de empresas",
+        match: (p) => p.startsWith("/admin/avaliacoes-empresas"),
+        icon: `<path d="M12 3.5 14.5 9l6 .7-4.4 4 1.2 5.8L12 16.6l-5.3 2.9 1.2-5.8-4.4-4 6-.7Z"/>`,
+      },
+      {
         href: "/admin/feedbacks",
         label: "Feedbacks",
         match: (p) => p.startsWith("/admin/feedbacks"),

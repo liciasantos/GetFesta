@@ -54,14 +54,14 @@ export type VagaFeedItem = {
  * informou so ve vagas indiferentes). */
 export async function listVagasCompativeis(
   profissionalId: string
-): Promise<(VagaFeedItem & { ja_candidatado: boolean; nao_vista: boolean })[]> {
-  return query<VagaFeedItem & { ja_candidatado: boolean; nao_vista: boolean }>(
+): Promise<(VagaFeedItem & { ja_candidatado: boolean; nao_vista: boolean; empresa_id: string })[]> {
+  return query<VagaFeedItem & { ja_candidatado: boolean; nao_vista: boolean; empresa_id: string }>(
     `SELECT
        v.id, v.titulo, cp.nome AS categoria_nome, ci.nome AS cidade_nome, b.nome AS bairro_nome,
        v.data_evento, v.hora_inicio, v.duracao_horas, v.valor, v.descricao, v.criado_em, v.sexo_desejado,
        v.status, v.vagas_desejadas,
        (SELECT count(*)::int FROM vaga_candidaturas vc2 WHERE vc2.vaga_id = v.id AND vc2.status = 'selecionado') AS vagas_selecionadas,
-       e.nome_fantasia AS empresa_nome_fantasia,
+       e.nome_fantasia AS empresa_nome_fantasia, v.empresa_id,
        CASE WHEN vc.status = 'selecionado' AND v.data_evento >= (now() AT TIME ZONE 'America/Sao_Paulo')::date
             THEN e.telefone_contato END AS empresa_telefone,
        vc.status AS candidatura_status,

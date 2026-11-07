@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import Sanfona from "@/components/Sanfona";
@@ -34,6 +35,8 @@ export type VagaProfissional = {
   vagas_selecionadas: number;
   /** publicada depois da última vez que ele abriu a aba Vagas */
   nao_vista: boolean;
+  /** nota dada por profissionais que já trabalharam com a empresa (só com 3+ avaliações) */
+  empresa_nota: { media: number; n: number } | null;
 };
 
 const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
@@ -359,6 +362,18 @@ export default function VagasProfissionalLista({ vagas, hoje }: { vagas: VagaPro
             <p className="mt-1 text-[14px] text-muted">
               <b className="font-bold text-text">{v.empresa_nome_fantasia}</b> · {local}
             </p>
+            {v.empresa_nota && (
+              <Link
+                href={`/vaga/${v.id}#reputacao`}
+                className="mt-1.5 inline-flex flex-wrap items-center gap-1 rounded-lg bg-gold-soft px-2 py-1 text-[12.5px] text-[#6b4d00] hover:underline"
+              >
+                <Icon name="star" filled className="h-3.5 w-3.5 text-[#e0a100]" />
+                <b>{v.empresa_nota.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</b>
+                <span>
+                  · avaliação de {v.empresa_nota.n} profissionais que trabalharam com ela
+                </span>
+              </Link>
+            )}
 
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[12.5px] font-semibold">

@@ -11,6 +11,7 @@ import CandidatarVagaButton from "@/components/CandidatarVagaButton";
 import RetirarCandidaturaButton from "@/components/RetirarCandidaturaButton";
 import CompartilharVagaButton from "@/components/CompartilharVagaButton";
 import { paginaMetadata } from "@/lib/seo";
+import ReputacaoEmpresa from "@/components/avaliacao-empresa/ReputacaoEmpresa";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +119,12 @@ export default async function VagaPublicaPage({ params }: { params: Promise<{ id
           )}
         </div>
       </div>
+
+      {/* avaliação da empresa por profissionais: só quem está logado como
+          profissional vê (a empresa e o público não) */}
+      {session?.tipo === "profissional" && (
+        <ReputacaoEmpresa empresaId={vaga.empresa_id} empresaNome={vaga.empresa_nome_fantasia} />
+      )}
     </div>
   );
 }
