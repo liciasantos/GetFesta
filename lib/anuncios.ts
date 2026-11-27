@@ -5,6 +5,7 @@ export const LOCAIS_ANUNCIO = {
   painel_cliente: "Área do cliente",
   painel_empresa: "Painel da empresa",
   painel_profissional: "Painel do profissional",
+  blog: "Blog (abaixo dos artigos)",
 } as const;
 export type LocalAnuncio = keyof typeof LOCAIS_ANUNCIO;
 

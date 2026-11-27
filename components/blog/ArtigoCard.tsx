@@ -16,19 +16,23 @@ export function CapaArtigo({ artigo, grande = false }: { artigo: Artigo; grande?
   );
 }
 
-export default function ArtigoCard({ artigo }: { artigo: Artigo }) {
+export default function ArtigoCard({ artigo, compacto = false }: { artigo: Artigo; compacto?: boolean }) {
   return (
     <Link
       href={`/blog/${artigo.slug}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition-shadow hover:shadow-lg"
     >
       <CapaArtigo artigo={artigo} />
-      <div className="flex flex-1 flex-col p-5">
+      <div className={`flex flex-1 flex-col ${compacto ? "p-4" : "p-5"}`}>
         <p className="text-[11.5px] font-bold uppercase tracking-wide text-accent-dark">
           {artigo.categoria} · {artigo.minutosLeitura} min de leitura
         </p>
-        <h3 className="mt-2 font-display text-[19px] font-extrabold leading-snug group-hover:text-accent-dark">{artigo.titulo}</h3>
-        <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-muted">{artigo.resumo}</p>
+        <h3
+          className={`mt-2 font-display font-extrabold leading-snug group-hover:text-accent-dark ${compacto ? "text-[16px]" : "text-[19px]"}`}
+        >
+          {artigo.titulo}
+        </h3>
+        {!compacto && <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-muted">{artigo.resumo}</p>}
         <p className="mt-auto pt-4 text-[12.5px] text-muted-2">{formatarDataArtigo(artigo.data)}</p>
       </div>
     </Link>

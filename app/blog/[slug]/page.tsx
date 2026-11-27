@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ARTIGOS, formatarDataArtigo, getArtigo } from "@/lib/blog";
-import { paginaMetadata } from "@/lib/seo";
 import { buttonClass } from "@/components/ui";
 import ArtigoCard, { CapaArtigo } from "@/components/blog/ArtigoCard";
+import BlocoArtigo from "@/components/blog/BlocoArtigo";
+import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import { SITE_URL } from "@/lib/site-url";
 
 export function generateStaticParams() {
@@ -14,92 +15,133 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const artigo = getArtigo((await params).slug);
   if (!artigo) return {};
+  const title = `${artigo.titulo} | Blog GetFesta`;
   return {
-    ...paginaMetadata({ title: `${artigo.titulo} | Blog GetFesta`, description: artigo.resumo }),
+    title,
+    description: artigo.resumo,
     alternates: { canonical: `/blog/${artigo.slug}` },
+    openGraph: {
+      title,
+      description: artigo.resumo,
+      type: "article",
+      publishedTime: artigo.data,
+      url: `/blog/${artigo.slug}`,
+    },
   };
 }
 
 export default async function ArtigoPage({ params }: { params: Promise<{ slug: string }> }) {
   const artigo = getArtigo((await params).slug);
   if (!artigo) notFound();
-  const outros = ARTIGOS.filter((a) => a.slug !== artigo.slug).slice(0, 2);
+  const outros = ARTIGOS.filter((a) => a.slug !== artigo.slug).slice(0, 3);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: artigo.titulo,
-    description: artigo.resumo,
-    datePublished: artigo.data,
-    author: { "@type": "Organization", name: "GetFesta" },
-    publisher: { "@type": "Organization", name: "GetFesta" },
-    mainEntityOfPage: `${SITE_URL}/blog/${artigo.slug}`,
-  };
+  // dados estruturados: artigo, trilha (breadcrumb) e perguntas frequentes -
+  // ajudam o Google a mostrar o resultado com mais destaque
+  const faq = artigo.blocos.flatMap((b) => (b.tipo === "faq" ? b.itens : []));
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: artigo.titulo,
+      description: artigo.resumo,
+      datePublished: artigo.data,
+      dateModified: artigo.data,
+      inLanguage: "pt-BR",
+      image: `${SITE_URL}/blog/${artigo.slug}/opengraph-image`,
+      author: { "@type": "Organization", name: "GetFesta", url: SITE_URL },
+      publisher: { "@type": "Organization", name: "GetFesta", logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/icon-512.png` } },
+      mainEntityOfPage: `${SITE_URL}/blog/${artigo.slug}`,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
+        { "@type": "ListItem", position: 3, name: artigo.titulo, item: `${SITE_URL}/blog/${artigo.slug}` },
+      ],
+    },
+    ...(faq.length
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((q) => ({ "@type": "Question", name: q.p, acceptedAnswer: { "@type": "Answer", text: q.r } })),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <article className="mx-auto max-w-3xl px-6 py-10 sm:py-14">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Link href="/blog" className="text-[12.5px] font-bold text-accent-dark underline">
-        ← Blog GetFesta
-      </Link>
-      <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-accent-dark">
-        {artigo.categoria} · {artigo.minutosLeitura} min de leitura
-      </p>
-      <h1 className="mt-2 font-display text-[30px] font-extrabold leading-tight sm:text-[40px]">{artigo.titulo}</h1>
-      <p className="mt-3 text-[16px] leading-relaxed text-muted sm:text-[17px]">{artigo.resumo}</p>
-      <p className="mt-3 text-[12.5px] text-muted-2">Equipe GetFesta · {formatarDataArtigo(artigo.data)}</p>
+    <div className="mx-auto max-w-3xl px-6 py-10 sm:py-14">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <article>
+        <nav aria-label="Trilha" className="text-[12.5px] font-semibold text-muted">
+          <Link href="/" className="hover:underline">
+            Início
+          </Link>{" "}
+          ›{" "}
+          <Link href="/blog" className="font-bold text-accent-dark hover:underline">
+            Blog
+          </Link>
+        </nav>
+        <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-accent-dark">
+          {artigo.categoria} · {artigo.minutosLeitura} min de leitura
+        </p>
+        <h1 className="mt-2 font-display text-[30px] font-extrabold leading-tight sm:text-[40px]">{artigo.titulo}</h1>
+        <p className="mt-3 text-[16px] leading-relaxed text-muted sm:text-[17px]">{artigo.resumo}</p>
+        <p className="mt-3 text-[12.5px] text-muted-2">
+          Equipe GetFesta · <time dateTime={artigo.data}>{formatarDataArtigo(artigo.data)}</time>
+        </p>
 
-      <div className="mt-7">
-        <CapaArtigo artigo={artigo} grande />
-      </div>
+        <div className="mt-7">
+          <CapaArtigo artigo={artigo} grande />
+        </div>
 
-      <div className="mt-8 flex flex-col gap-4 text-[16px] leading-[1.75] text-text">
-        {artigo.blocos.map((b, i) => {
-          if (b.tipo === "h2")
-            return (
-              <h2 key={i} className="mt-4 font-display text-[22px] font-extrabold leading-snug sm:text-[24px]">
-                {b.texto}
-              </h2>
-            );
-          if (b.tipo === "lista")
-            return (
-              <ul key={i} className="flex flex-col gap-2 pl-1">
-                {b.itens.map((it) => (
-                  <li key={it} className="flex gap-2.5">
-                    <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                    <span>{it}</span>
-                  </li>
-                ))}
-              </ul>
-            );
-          if (b.tipo === "dica")
-            return (
-              <aside key={i} className="rounded-2xl border border-note-border bg-note-bg p-5">
-                <p className="font-display text-[16px] font-extrabold text-note-text">💡 {b.titulo}</p>
-                <p className="mt-1 text-[15px] leading-relaxed text-note-text">{b.texto}</p>
-              </aside>
-            );
-          return <p key={i}>{b.texto}</p>;
-        })}
-      </div>
+        {/* para quem não vai ler tudo */}
+        <aside className="mt-7 rounded-2xl border border-accent-soft-2 bg-accent-soft/60 p-5">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-accent-dark">⚡ Em 30 segundos</p>
+          <ul className="mt-2 flex flex-col gap-1.5 text-[15px] font-semibold leading-snug">
+            {artigo.emResumo.map((r) => (
+              <li key={r} className="flex gap-2">
+                <span className="text-ok" aria-hidden="true">
+                  ✓
+                </span>
+                {r}
+              </li>
+            ))}
+          </ul>
+        </aside>
 
-      <div className="mt-10 rounded-2xl bg-[#1f2933] p-6 text-white sm:p-8">
-        <p className="font-display text-[20px] font-extrabold leading-snug sm:text-[22px]">{artigo.cta.texto}</p>
-        <Link href={artigo.cta.href} className={`${buttonClass("primary", "lg")} mt-5`}>
-          {artigo.cta.botao}
-        </Link>
-      </div>
+        <div className="mt-8 flex flex-col gap-4 text-[16px] leading-[1.75] text-text">
+          {artigo.blocos.map((b, i) => (
+            <BlocoArtigo key={i} b={b} />
+          ))}
+        </div>
+
+        <div className="mt-10 rounded-2xl bg-[#1f2933] p-6 text-white sm:p-8">
+          <p className="font-display text-[20px] font-extrabold leading-snug sm:text-[22px]">{artigo.cta.texto}</p>
+          <Link href={artigo.cta.href} className={`${buttonClass("primary", "lg")} mt-5`}>
+            {artigo.cta.botao}
+          </Link>
+        </div>
+      </article>
 
       {outros.length > 0 && (
-        <section className="mt-12">
-          <h2 className="font-display text-[20px] font-extrabold">Leia também</h2>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+        <section className="mt-12" aria-labelledby="leia-tambem">
+          <h2 id="leia-tambem" className="font-display text-[20px] font-extrabold">
+            Leia também
+          </h2>
+          <div className="mt-4 grid gap-5 sm:grid-cols-3">
             {outros.map((a) => (
-              <ArtigoCard key={a.slug} artigo={a} />
+              <ArtigoCard key={a.slug} artigo={a} compacto />
             ))}
           </div>
         </section>
       )}
-    </article>
+
+      {/* anúncios pagos (administrados em /admin/anuncios, local "Blog") */}
+      <AnunciosPagos local="blog" colunas={2} className="mt-12" />
+    </div>
   );
 }

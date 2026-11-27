@@ -1162,3 +1162,7 @@ CREATE INDEX IF NOT EXISTS idx_push_inscricoes_usuario ON push_inscricoes(usuari
 -- selecionado(s) veem; a página pública mostra só cidade/bairro.
 ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS endereco VARCHAR(300);
 ALTER TABLE vagas_profissionais ADD COLUMN IF NOT EXISTS endereco_instrucoes VARCHAR(500);
+
+-- Anúncios pagos também no blog (abaixo de "Leia também" nos artigos).
+ALTER TABLE anuncios ALTER COLUMN locais SET DEFAULT '{home,painel_cliente,painel_empresa,painel_profissional,blog}';
+UPDATE anuncios SET locais = array_append(locais, 'blog') WHERE NOT ('blog' = ANY(locais));

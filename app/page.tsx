@@ -464,8 +464,8 @@ export default async function HomePage() {
           <p className="mt-1.5 max-w-lg text-[13.5px] text-muted">
             Planejamento, fornecedores e as dúvidas que todo mundo tem na hora de comemorar.
           </p>
-          <div className="mt-9 grid gap-5 sm:grid-cols-2">
-            {ARTIGOS.slice(0, 2).map((a) => (
+          <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {ARTIGOS.slice(0, 3).map((a) => (
               <ArtigoCard key={a.slug} artigo={a} />
             ))}
           </div>
