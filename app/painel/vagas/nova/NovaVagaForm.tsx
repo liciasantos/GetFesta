@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { criarVaga, editarVaga, type VagaActionState } from "@/lib/actions/vagas";
 import { getBairrosAction, criarBairroCustomAction } from "@/lib/actions/geo";
 import { buttonClass } from "@/components/ui";
+import { CamposEndereco } from "@/components/EnderecoVagaForm";
 import type { Cidade, Bairro } from "@/lib/data/geo";
 import { ESTADOS, agruparCidadesPorMacrorregiao } from "@/lib/estados";
 import type { CategoriaProfissional } from "@/lib/data/profissionais";
@@ -250,6 +251,8 @@ export default function NovaVagaForm({
           className="rounded-md border border-border px-3 py-2.5 text-sm"
         />
       </Field>
+
+      <CamposEndereco endereco={vaga?.endereco} instrucoes={vaga?.endereco_instrucoes} />
 
       {state?.error && <p className="text-[12.5px] font-semibold text-accent-dark">{state.error}</p>}
       <button type="submit" disabled={pending} className={buttonClass("primary")}>

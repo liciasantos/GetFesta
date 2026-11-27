@@ -33,6 +33,8 @@ import DestaquesGrid from "@/components/DestaquesGrid";
 import HelpIcon from "@/components/HelpIcon";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import AppBanner from "@/components/app/AppBanner";
+import ArtigoCard from "@/components/blog/ArtigoCard";
+import { ARTIGOS } from "@/lib/blog";
 import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 
@@ -446,6 +448,29 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* BLOG — dicas de festa (artigos em lib/blog.ts) */}
+      <section className="reveal border-b border-border px-6 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <span className="section-kicker">
+            {String((banners.length > 0 ? 8 : 7) + (produtosDestaque.length > 0 ? 1 : 0)).padStart(2, "0")} — Blog
+          </span>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-2xl font-extrabold sm:text-[26px]">Dicas para a sua festa</h2>
+            <Link href="/blog" className="text-[13px] font-bold text-accent-dark hover:underline">
+              Ver todos os artigos →
+            </Link>
+          </div>
+          <p className="mt-1.5 max-w-lg text-[13.5px] text-muted">
+            Planejamento, fornecedores e as dúvidas que todo mundo tem na hora de comemorar.
+          </p>
+          <div className="mt-9 grid gap-5 sm:grid-cols-2">
+            {ARTIGOS.slice(0, 2).map((a) => (
+              <ArtigoCard key={a.slug} artigo={a} />
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* CTA FORNECEDOR — full banner de fundo por trás do box (nao mais dentro
           dele), afastado da seção de planos com uma margem extra pra respirar. */}

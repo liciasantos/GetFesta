@@ -137,9 +137,12 @@ export function avisarSelecionado(vagaId: string, profissionalId: string) {
   return seguro("vaga_selecionado", async () => {
     const v = await vagaInfo(vagaId);
     if (!v) return;
+    const end = await queryOne<{ endereco: string | null }>(`SELECT endereco FROM vagas_profissionais WHERE id = $1`, [vagaId]);
     const texto =
       `✅ *Você foi escolhido(a)!*\n\n` +
-      `${v.nome_fantasia} escolheu você para ${nomeDaVaga(v)}.\n${v.data} às ${v.hora} · ${v.cidade_nome}\n\n` +
+      `${v.nome_fantasia} escolheu você para ${nomeDaVaga(v)}.\n${v.data} às ${v.hora} · ${v.cidade_nome}\n` +
+      (end?.endereco ? `📍 ${end.endereco}\n` : "") +
+      `\n` +
       `A data já foi bloqueada na sua agenda. Veja os detalhes e o contato da empresa:\n${urlSite()}/perfil-profissional?tab=vagas`;
     await enfileirar("vaga_selecionado", [
       { usuarioId: profissionalId, chave: `selecionado:${vagaId}:${profissionalId}:${Date.now()}`, texto },
@@ -149,6 +152,46 @@ export function avisarSelecionado(vagaId: string, profissionalId: string) {
       texto: `${v.nome_fantasia} escolheu você para ${nomeDaVaga(v)} · ${v.data} às ${v.hora}.`,
       url: "/perfil-profissional?tab=vagas",
     });
+  });
+}
+
+/** Empresa informou/mudou o endereço do evento → profissionais selecionados. */
+export function avisarEnderecoVaga(vagaId: string) {
+  return seguro("vaga_endereco", async () => {
+    const v = await vagaInfo(vagaId);
+    const extra = await queryOne<{ endereco: string | null; endereco_instrucoes: string | null }>(
+      `SELECT endereco, endereco_instrucoes FROM vagas_profissionais WHERE id = $1`,
+      [vagaId]
+    );
+    if (!v || !extra?.endereco) return;
+    const sel = await query<{ profissional_id: string }>(
+      `SELECT profissional_id FROM vaga_candidaturas WHERE vaga_id = $1 AND status = 'selecionado'`,
+      [vagaId]
+    );
+    if (sel.length === 0) return;
+    const texto =
+      `📍 *Endereço do evento*
+
+` +
+      `${nomeDaVaga(v)} · ${v.nome_fantasia}
+${v.data} às ${v.hora}
+
+` +
+      `${extra.endereco}` +
+      (extra.endereco_instrucoes ? `
+${extra.endereco_instrucoes}` : "") +
+      `
+
+${urlSite()}/perfil-profissional?tab=vagas`;
+    const agora = Date.now();
+    await enfileirar(
+      "vaga_selecionado",
+      sel.map((s) => ({ usuarioId: s.profissional_id, chave: `endereco:${vagaId}:${s.profissional_id}:${agora}`, texto }))
+    );
+    await enviarPush(
+      sel.map((s) => s.profissional_id),
+      { titulo: "📍 Endereço do evento", texto: `${nomeDaVaga(v)} · ${v.data}: ${extra.endereco}`, url: "/perfil-profissional?tab=vagas", tag: `endereco:${vagaId}` }
+    );
   });
 }
 

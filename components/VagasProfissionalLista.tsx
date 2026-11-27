@@ -20,6 +20,9 @@ export type VagaProfissional = {
   empresa_nome_fantasia: string;
   /** só vem quando o profissional foi selecionado (ver lib/data/vagas.ts) */
   empresa_telefone: string | null;
+  /** endereço completo do evento - só vem quando o profissional foi selecionado */
+  endereco: string | null;
+  endereco_instrucoes: string | null;
   /** YYYY-MM-DD */
   data_evento: string;
   hora_inicio: string;
@@ -455,6 +458,7 @@ function CartaoSelecionada({ v, hoje }: { v: VagaProfissional; hoje: string }) {
           {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
         </span>
       </div>
+      <EnderecoEvento endereco={v.endereco} instrucoes={v.endereco_instrucoes} />
       <p className="mt-3 rounded-xl bg-surface p-3 text-[13px] leading-relaxed text-text">
         A empresa escolheu você. Ela pode entrar em contato pelo WhatsApp pra combinar os detalhes — e o horário já
         está bloqueado no seu calendário.
@@ -482,6 +486,35 @@ function CartaoSelecionada({ v, hoje }: { v: VagaProfissional; hoje: string }) {
         <RetirarCandidaturaButton vagaId={v.id} selecionado />
       </div>
     </article>
+  );
+}
+
+/** Endereço completo (liberado só para o selecionado), com atalho pro mapa. */
+export function EnderecoEvento({ endereco, instrucoes }: { endereco: string | null; instrucoes: string | null }) {
+  if (!endereco) {
+    return (
+      <p className="mt-3 flex items-start gap-2 rounded-xl border border-dashed border-ok/40 bg-surface/60 p-3 text-[13px] leading-relaxed text-muted">
+        <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" />
+        A empresa ainda não informou o endereço completo. Ele aparece aqui assim que for preenchido, e você recebe um aviso.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl bg-surface p-3">
+      <p className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-ok">
+        <Icon name="pin" className="h-3.5 w-3.5" /> Endereço do evento
+      </p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-[14px] font-semibold leading-snug text-text">{endereco}</p>
+      {instrucoes && <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted">{instrucoes}</p>}
+      <a
+        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-bold text-accent-dark underline"
+      >
+        Abrir no mapa
+      </a>
+    </div>
   );
 }
 

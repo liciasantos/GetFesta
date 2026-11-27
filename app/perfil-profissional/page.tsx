@@ -96,6 +96,8 @@ export default async function PerfilProfissionalPage({
     bairro_nome: v.bairro_nome,
     empresa_nome_fantasia: v.empresa_nome_fantasia,
     empresa_telefone: v.empresa_telefone,
+    endereco: v.endereco,
+    endereco_instrucoes: v.endereco_instrucoes,
     data_evento: diaIso(v.data_evento),
     hora_inicio: v.hora_inicio,
     duracao_horas: Number(v.duracao_horas),

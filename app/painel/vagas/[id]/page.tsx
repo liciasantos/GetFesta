@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui";
 import { DesfazerSelecaoButton, FinalizarVagaButton, NaoFechouButton, SelecionarCandidatoButton } from "@/components/FecharVagaButton";
 import AvaliarProfissionalForm from "@/components/AvaliarProfissionalForm";
 import CompartilharVagaButton from "@/components/CompartilharVagaButton";
+import EnderecoVagaForm from "@/components/EnderecoVagaForm";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,20 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
           />
         ))}
       </div>
+
+      {vaga.status !== "cancelada" && !vaga.realizada && (
+        <EnderecoVagaForm
+          vagaId={vaga.id}
+          endereco={vaga.endereco}
+          instrucoes={vaga.endereco_instrucoes}
+          temSelecionado={selecionados.length > 0}
+        />
+      )}
+      {vaga.realizada && vaga.endereco && (
+        <p className="mt-4 rounded-xl border border-border bg-surface p-4 text-[13px]">
+          <b>Endereço:</b> {vaga.endereco}
+        </p>
+      )}
 
       <h2 className="mb-2 mt-6 text-xs font-bold uppercase tracking-wide text-muted-2">
         Candidatos ({candidatos.length})

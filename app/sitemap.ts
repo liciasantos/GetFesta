@@ -7,6 +7,7 @@ import {
   listTemasComContagem,
 } from "@/lib/data/produtos-afiliados";
 import { CATEGORIAS_PRODUTOS } from "@/lib/produtos-afiliados-constantes";
+import { ARTIGOS } from "@/lib/blog";
 
 /** Sitemap dinâmico (app/sitemap.ts é uma convenção do Next.js - gera
  * /sitemap.xml automaticamente). Só entram páginas realmente públicas e
@@ -31,6 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/empresas`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/profissionais`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/publicar-pedido`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/blog`, changeFrequency: "weekly", priority: 0.6 },
+    ...ARTIGOS.map((a) => ({ url: `${SITE_URL}/blog/${a.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${SITE_URL}/baixar-app`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/quem-somos`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/contato`, changeFrequency: "yearly", priority: 0.3 },

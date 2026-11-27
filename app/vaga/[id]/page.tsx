@@ -4,7 +4,8 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getVagaPublica, getCandidaturaStatus } from "@/lib/data/vagas";
+import { getVagaPublica, getCandidaturaStatus, getEnderecoVagaSelecionado } from "@/lib/data/vagas";
+import { EnderecoEvento } from "@/components/VagasProfissionalLista";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
 import { Badge, buttonClass } from "@/components/ui";
 import CandidatarVagaButton from "@/components/CandidatarVagaButton";
@@ -51,6 +52,9 @@ export default async function VagaPublicaPage({ params }: { params: Promise<{ id
   const candidaturaStatus =
     session?.tipo === "profissional" ? await getCandidaturaStatus(id, session.usuarioId) : null;
   const souDono = session?.tipo === "empresa" && session.usuarioId === vaga.empresa_id;
+  // endereço completo: só para o profissional selecionado
+  const endereco =
+    candidaturaStatus === "selecionado" && session ? await getEnderecoVagaSelecionado(id, session.usuarioId) : null;
 
   return (
     <div className="mx-auto max-w-xl px-6 py-10">
@@ -82,6 +86,16 @@ export default async function VagaPublicaPage({ params }: { params: Promise<{ id
         <p className="mt-1 text-[12.5px] text-muted">Gênero desejado: {SEXO_LABEL[vaga.sexo_desejado] ?? vaga.sexo_desejado}</p>
 
         <p className="mt-3 text-[13px] leading-relaxed">{vaga.descricao}</p>
+
+        {endereco ? (
+          <EnderecoEvento endereco={endereco.endereco} instrucoes={endereco.endereco_instrucoes} />
+        ) : (
+          !souDono && (
+            <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted">
+              <Icon name="lock" className="h-3.5 w-3.5" /> O endereço completo é liberado para o profissional escolhido.
+            </p>
+          )
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
           <CompartilharVagaButton

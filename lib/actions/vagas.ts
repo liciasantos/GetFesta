@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { avaliarProfissionalSchema, criarVagaSchema } from "@/lib/validators";
+import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
-import { avisarCandidatura, avisarDesistencia, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
+import { avisarCandidatura, avisarDesistencia, avisarEnderecoVaga, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
 
 export type VagaActionState = { error?: string; success?: boolean } | undefined;
 
@@ -36,13 +36,16 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
     titulo: formData.get("titulo") || undefined,
     sexoDesejado: formData.get("sexoDesejado") || undefined,
     vagasDesejadas: formData.get("vagasDesejadas") || undefined,
+    endereco: formData.get("endereco") ?? undefined,
+    enderecoInstrucoes: formData.get("enderecoInstrucoes") ?? undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
 
   const nova = await queryOne<{ id: string }>(
     `INSERT INTO vagas_profissionais (
-       empresa_id, categoria_profissional_id, cidade_id, bairro_id, data_evento, hora_inicio, duracao_horas, valor, descricao, sexo_desejado, vagas_desejadas, titulo
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+       empresa_id, categoria_profissional_id, cidade_id, bairro_id, data_evento, hora_inicio, duracao_horas, valor, descricao, sexo_desejado, vagas_desejadas, titulo,
+       endereco, endereco_instrucoes
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
     [
       session.usuarioId,
       parsed.data.categoriaProfissionalId,
@@ -56,6 +59,8 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
       parsed.data.sexoDesejado ?? "indiferente",
       parsed.data.vagasDesejadas ?? 1,
       parsed.data.titulo || null,
+      parsed.data.endereco || null,
+      parsed.data.enderecoInstrucoes || null,
     ]
   );
 
@@ -89,6 +94,8 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
     titulo: formData.get("titulo") || undefined,
     sexoDesejado: formData.get("sexoDesejado") || undefined,
     vagasDesejadas: formData.get("vagasDesejadas") || undefined,
+    endereco: formData.get("endereco") ?? undefined,
+    enderecoInstrucoes: formData.get("enderecoInstrucoes") ?? undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
 
@@ -112,7 +119,8 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
   await query(
     `UPDATE vagas_profissionais
      SET categoria_profissional_id = $1, cidade_id = $2, bairro_id = $3, data_evento = $4, hora_inicio = $5,
-         duracao_horas = $6, valor = $7, descricao = $8, sexo_desejado = $9, vagas_desejadas = $10, titulo = $13
+         duracao_horas = $6, valor = $7, descricao = $8, sexo_desejado = $9, vagas_desejadas = $10, titulo = $13,
+         endereco = $14, endereco_instrucoes = $15
      WHERE id = $11 AND empresa_id = $12`,
     [
       parsed.data.categoriaProfissionalId,
@@ -128,6 +136,8 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
       vagaId,
       session.usuarioId,
       parsed.data.titulo || null,
+      parsed.data.endereco || null,
+      parsed.data.enderecoInstrucoes || null,
     ]
   );
 
@@ -495,4 +505,48 @@ export async function avaliarProfissional(
 
   revalidatePath(`/painel/vagas/${parsed.data.vagaId}`);
   return { success: true };
+}
+
+export type EnderecoVagaState = { error?: string; ok?: boolean } | undefined;
+
+/** Empresa informa/corrige o endereço completo do evento - a qualquer momento
+ * antes do evento (inclusive depois de fechar com o profissional). Se já tem
+ * gente selecionada e o endereço mudou, avisa (WhatsApp/push). */
+export async function salvarEnderecoVaga(
+  vagaId: string,
+  _prev: EnderecoVagaState,
+  formData: FormData
+): Promise<EnderecoVagaState> {
+  const session = await getSession();
+  if (!session || session.tipo !== "empresa") return { error: "Sessão inválida." };
+  const parsed = enderecoVagaSchema.safeParse({
+    endereco: formData.get("endereco") ?? "",
+    enderecoInstrucoes: formData.get("enderecoInstrucoes") ?? "",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+
+  const atual = await queryOne<{ endereco: string | null; endereco_instrucoes: string | null; status: string; passou: boolean }>(
+    `SELECT endereco, endereco_instrucoes, status::text AS status,
+            data_evento < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS passou
+       FROM vagas_profissionais WHERE id = $1 AND empresa_id = $2`,
+    [vagaId, session.usuarioId]
+  );
+  if (!atual) return { error: "Vaga não encontrada." };
+  if (atual.status === "cancelada") return { error: "Esta vaga foi encerrada." };
+  if (atual.passou) return { error: "O evento já aconteceu." };
+
+  const endereco = parsed.data.endereco || null;
+  const instrucoes = parsed.data.enderecoInstrucoes || null;
+  if (endereco === atual.endereco && instrucoes === atual.endereco_instrucoes) return { ok: true };
+
+  await query(`UPDATE vagas_profissionais SET endereco = $1, endereco_instrucoes = $2 WHERE id = $3 AND empresa_id = $4`, [
+    endereco,
+    instrucoes,
+    vagaId,
+    session.usuarioId,
+  ]);
+  if (endereco) after(() => avisarEnderecoVaga(vagaId));
+  revalidatePath(`/painel/vagas/${vagaId}`);
+  revalidatePath("/perfil-profissional");
+  return { ok: true };
 }

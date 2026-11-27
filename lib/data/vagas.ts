@@ -21,6 +21,10 @@ export type VagaFeedItem = {
    * e nunca sai do servidor. Se ele desistir, a candidatura é apagada e o
    * telefone some junto. */
   empresa_telefone: string | null;
+  /** endereço completo do evento - mesma regra: só quando ESTE profissional
+   * foi selecionado; senão null */
+  endereco: string | null;
+  endereco_instrucoes: string | null;
   sexo_desejado: string;
   /** status da vaga em si (aberta/preenchida/cancelada) - junto com
    * candidatura_status, decide o que mostrar pro profissional (ver
@@ -64,6 +68,8 @@ export async function listVagasCompativeis(
        e.nome_fantasia AS empresa_nome_fantasia, v.empresa_id,
        CASE WHEN vc.status = 'selecionado' AND v.data_evento >= (now() AT TIME ZONE 'America/Sao_Paulo')::date
             THEN e.telefone_contato END AS empresa_telefone,
+       CASE WHEN vc.status = 'selecionado' THEN v.endereco END AS endereco,
+       CASE WHEN vc.status = 'selecionado' THEN v.endereco_instrucoes END AS endereco_instrucoes,
        vc.status AS candidatura_status,
        (vc.id IS NOT NULL) AS ja_candidatado,
        -- publicada depois da última vez que ele abriu a aba Vagas (etiqueta "Nova" + selo do menu)
@@ -117,6 +123,9 @@ export type MinhaVaga = {
   total_candidatos: number;
   total_selecionados: number;
   realizada: boolean;
+  /** endereço completo - só a empresa e o(s) selecionado(s) veem */
+  endereco: string | null;
+  endereco_instrucoes: string | null;
 };
 
 const MINHA_VAGA_SELECT = `
@@ -124,7 +133,7 @@ const MINHA_VAGA_SELECT = `
     v.id, v.titulo, v.categoria_profissional_id, cp.nome AS categoria_nome, v.cidade_id, ci.nome AS cidade_nome,
     v.bairro_id, b.nome AS bairro_nome,
     v.data_evento, v.hora_inicio, v.duracao_horas, v.valor, v.descricao, v.criado_em, v.status, v.sexo_desejado,
-    v.vagas_desejadas,
+    v.vagas_desejadas, v.endereco, v.endereco_instrucoes,
     (v.data_evento < CURRENT_DATE) AS realizada,
     (SELECT count(*)::int FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id) AS total_candidatos,
     (SELECT count(*)::int FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id AND vc.status = 'selecionado') AS total_selecionados
@@ -373,3 +382,17 @@ export const getVagasBadgeCount = cache(async (tipo: "profissional" | "empresa",
         );
   return row?.n ?? 0;
 });
+
+/** Endereço completo da vaga - só retorna se o profissional está selecionado. */
+export async function getEnderecoVagaSelecionado(
+  vagaId: string,
+  profissionalId: string
+): Promise<{ endereco: string | null; endereco_instrucoes: string | null } | null> {
+  return queryOne(
+    `SELECT v.endereco, v.endereco_instrucoes
+       FROM vagas_profissionais v
+       JOIN vaga_candidaturas vc ON vc.vaga_id = v.id AND vc.profissional_id = $2 AND vc.status = 'selecionado'
+      WHERE v.id = $1`,
+    [vagaId, profissionalId]
+  );
+}

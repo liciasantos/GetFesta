@@ -9,6 +9,7 @@ const COLUNAS = [
       { label: "Como funciona", href: "/#como-funciona" },
       { label: "Calculadora de festa", href: "/clientes" },
       { label: "Produtos para sua festa", href: "/produtos" },
+      { label: "Blog: dicas de festa", href: "/blog" },
       { label: "Buscar fornecedores", href: "/busca" },
       { label: "Publicar pedido", href: "/publicar-pedido" },
     ],
@@ -88,7 +89,10 @@ export default async function SiteFooter() {
             GetFesta é uma ferramenta de conexão entre clientes e prestadores independentes — não é empregadora,
             contratante nem garante a qualidade do serviço prestado.
           </p>
-          <p className="text-muted-2">© {new Date().getFullYear()} GetFesta. Todos os direitos reservados.</p>
+          <p className="text-muted-2">
+            ©{new Date().getFullYear()} GetFesta. Todos os direitos reservados. É proibida a reprodução, distribuição ou
+            transmissão total ou parcial deste conteúdo, por qualquer meio, sem a autorização prévia e por escrito dos autores.
+          </p>
         </div>
       </div>
     </footer>
