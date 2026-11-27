@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 import { getSession } from "@/lib/auth";
 import { getMeuPerfilProfissional, listCategoriasProfissionais } from "@/lib/data/profissionais";
 import { listCidades } from "@/lib/data/geo";
-import { listVagasCompativeis, listVagasConcluidasProfissional } from "@/lib/data/vagas";
+import { countVagasConcluidasProfissional, listVagasCompativeis, listVagasConcluidasProfissional } from "@/lib/data/vagas";
 import { listBloqueiosIndisponibilidade } from "@/lib/data/disponibilidade";
 import { getConfiguracoesSite, CONFIG_CONTATO_EMAIL } from "@/lib/data/config";
 import AvatarUpload from "@/components/AvatarUpload";
@@ -12,7 +12,6 @@ import DisponibilidadeCalendar from "@/components/DisponibilidadeCalendar";
 import AlterarSenhaForm from "@/components/AlterarSenhaForm";
 import ExcluirContaForm from "@/components/ExcluirContaForm";
 import WhatsAppAvisos from "@/components/WhatsAppAvisos";
-import WhatsAppAtalho from "@/components/WhatsAppAtalho";
 import WhatsAppConvite from "@/components/WhatsAppConvite";
 import PortfolioPdfUpload from "@/components/PortfolioPdfUpload";
 import VideoLinkManager from "@/components/VideoLinkManager";
@@ -37,7 +36,8 @@ import AvaliacaoPendenteCard from "@/components/avaliacao-empresa/AvaliacaoPende
 import SituacaoAvaliacao from "@/components/avaliacao-empresa/SituacaoAvaliacao";
 import { listAvaliacoesEmpresaPendentes, notasEmpresas, situacaoAvaliacaoVagas } from "@/lib/data/avaliacoes-empresa";
 import { jaRespondeuFeedback } from "@/lib/data/feedback";
-import { LarguraPorAba, ProfissionalTabsProvider, TabSection, TabShortcutButton } from "@/components/ProfissionalTabs";
+import { ForaDasAbas, LarguraPorAba, ProfissionalTabsProvider, TabSection, TabShortcutButton } from "@/components/ProfissionalTabs";
+import InicioProfissional, { type ItemPerfil } from "@/components/profissional/InicioProfissional";
 import { TAB_IDS, type Tab } from "@/lib/profissional-tabs";
 import PerfilProfissionalMobileHeader from "@/components/PerfilProfissionalMobileHeader";
 import ProfissionalPainelSidebar from "@/components/painel/ProfissionalPainelSidebar";
@@ -61,7 +61,9 @@ export default async function PerfilProfissionalPage({
   if (!session || session.tipo !== "profissional") redirect("/entrar");
 
   const sp = await searchParams;
-  const initialTab: Tab = TAB_IDS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "perfil";
+  // "painel" era o nome antigo da aba Início (links antigos continuam funcionando)
+  const tabPedida = sp.tab === "painel" ? "inicio" : sp.tab;
+  const initialTab: Tab = TAB_IDS.includes(tabPedida as Tab) ? (tabPedida as Tab) : "inicio";
 
   const [perfil, categorias, cidades, vagas, vagasConcluidas, bloqueiosDisponibilidade, config, limites] = await Promise.all([
     getMeuPerfilProfissional(session.usuarioId),
@@ -75,13 +77,14 @@ export default async function PerfilProfissionalPage({
   ]);
   if (!perfil) redirect("/entrar");
 
-  const [avaliacoesPendentes, situacaoAvaliacao, notasDasEmpresas] = await Promise.all([
+  const [avaliacoesPendentes, situacaoAvaliacao, notasDasEmpresas, totalTrabalhos] = await Promise.all([
     listAvaliacoesEmpresaPendentes(session.usuarioId),
     situacaoAvaliacaoVagas(
       session.usuarioId,
       vagasConcluidas.map((v) => v.id)
     ),
     notasEmpresas(vagas.map((v) => v.empresa_id)),
+    countVagasConcluidasProfissional(session.usuarioId),
   ]);
 
   // Datas como YYYY-MM-DD e "hoje" no fuso de Brasília calculado aqui, no servidor
@@ -163,6 +166,31 @@ export default async function PerfilProfissionalPage({
     (v) => v.ja_candidatado && v.candidatura_status !== "selecionado" && v.candidatura_status !== "recusado"
   ).length;
 
+  // aba Início: o que falta no perfil (perfil completo é mais escolhido)
+  const horaBrasilia = Number(
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date())
+  );
+  const minimoFotos = Math.min(3, limites.maxFotos);
+  const itensPerfil: ItemPerfil[] = [
+    { rotulo: "Foto de perfil", feito: !!perfil.foto_perfil_url, aba: "perfil" },
+    { rotulo: "Funções e região", feito: !!perfil.bairro_id && perfil.categorias.length > 0, aba: "perfil" },
+    { rotulo: "CPF", feito: !!perfil.cpf, aba: "perfil" },
+    { rotulo: "Tempo de experiência", feito: perfil.tempo_experiencia_meses !== null, aba: "perfil" },
+    ...(minimoFotos > 0
+      ? [
+          {
+            rotulo: "Fotos na galeria",
+            feito: perfil.galeria.length >= minimoFotos,
+            detalhe: `${perfil.galeria.length} de ${limites.maxFotos}`,
+            aba: "galeria" as const,
+          },
+        ]
+      : []),
+    ...(limites.maxVideos > 0
+      ? [{ rotulo: "Vídeo de apresentação", feito: perfil.videoLinks.length > 0, aba: "galeria" as const }]
+      : []),
+  ];
+
   return (
     <ProfissionalTabsProvider
       initialTab={initialTab}
@@ -173,6 +201,7 @@ export default async function PerfilProfissionalPage({
       <ProfissionalPainelSidebar />
       <div className="min-w-0 flex-1">
       <LarguraPorAba>
+      <ForaDasAbas abas={["inicio"]}>
       <div className="hidden sm:block">
         <h1 className="text-xl font-extrabold">Meu catálogo profissional</h1>
         <p className="mt-1 text-sm text-muted">
@@ -180,6 +209,7 @@ export default async function PerfilProfissionalPage({
         </p>
         {avisoCompletarCatalogo && <div className="mt-4">{avisoCompletarCatalogo}</div>}
       </div>
+      </ForaDasAbas>
 
       <PerfilProfissionalMobileHeader
         nome={perfil.nome}
@@ -189,6 +219,8 @@ export default async function PerfilProfissionalPage({
         atualizarFoto={atualizarFotoProfissional}
       />
 
+      {/* avisos que o Início já mostra do jeito dele: aparecem nas outras abas */}
+      <ForaDasAbas abas={["inicio", "vagas"]}>
       {selecionadasProximas.length > 0 && (
         <div className="mt-6 rounded-2xl border-2 border-ok bg-ok-soft p-4">
           <p className="flex items-center gap-1.5 text-[14px] font-extrabold text-ok">
@@ -228,31 +260,30 @@ export default async function PerfilProfissionalPage({
         </div>
       )}
 
-      <AvaliacaoPendenteCard pendentes={avaliacoesPendentes} />
+      </ForaDasAbas>
+      <ForaDasAbas abas={["inicio"]}>
+        <AvaliacaoPendenteCard pendentes={avaliacoesPendentes} />
+      </ForaDasAbas>
 
-      <TabSection tab="painel">
-      <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <PainelKpi value={vagas.length} label="Vagas compatíveis" />
-        <PainelKpi value={candidaturasEmAnalise} label="Candidaturas em análise" />
-        <PainelKpi value={vagasConcluidas.length} label="Vagas concluídas (últimas)" />
-        <PainelKpi
-          value={perfil.nota_media ? `${perfil.nota_media} ★` : "—"}
-          label={`Avaliação média (${perfil.total_avaliacoes})`}
+      <TabSection tab="inicio">
+        <InicioProfissional
+          nome={perfil.nome}
+          funcoes={perfil.categorias.map((c) => c.nome)}
+          cidade={perfil.cidade_nome}
+          hoje={hoje}
+          hora={horaBrasilia}
+          vagas={vagasLista}
+          avaliacoesPendentes={avaliacoesPendentes}
+          semCpf={!perfil.cpf}
+          catalogoIncompleto={!perfil.bairro_id || perfil.categorias.length === 0}
+          itensPerfil={itensPerfil}
+          numeros={{
+            emAnalise: candidaturasEmAnalise,
+            trabalhos: totalTrabalhos,
+            nota: perfil.nota_media ? Number(perfil.nota_media) : null,
+            totalAvaliacoes: perfil.total_avaliacoes,
+          }}
         />
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <TabShortcutButton tabId="perfil" label="Editar perfil" />
-        <TabShortcutButton tabId="galeria" label="Galeria e portfólio" />
-        <TabShortcutButton tabId="calendario" label="Calendário" />
-        <TabShortcutButton tabId="vagas" label="Vagas compatíveis" />
-      </div>
-      <div className="mt-5 max-w-sm">
-        <WhatsAppAtalho
-          usuarioId={session.usuarioId}
-          href="/perfil-profissional?tab=perfil#whatsapp"
-          convite="Saiba na hora quando surgir uma vaga para você ou quando uma empresa te escolher."
-        />
-      </div>
       </TabSection>
 
       <TabSection tab="perfil">
@@ -398,14 +429,5 @@ export default async function PerfilProfissionalPage({
     </div>
       <WhatsAppConvite usuarioId={session.usuarioId} tipo="profissional" perfilHref="/perfil-profissional?tab=perfil#whatsapp" />
     </ProfissionalTabsProvider>
-  );
-}
-
-function PainelKpi({ value, label }: { value: string | number; label: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-surface p-3">
-      <div className="text-xl font-extrabold text-accent-dark">{value}</div>
-      <div className="mt-0.5 text-[10.5px] font-semibold text-muted">{label}</div>
-    </div>
   );
 }

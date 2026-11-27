@@ -1,25 +1,18 @@
 "use client";
 
 import { useProfissionalTab } from "@/components/ProfissionalTabs";
-import { TABS, type Tab } from "@/lib/profissional-tabs";
+import { TABS } from "@/lib/profissional-tabs";
 import NavBadge from "@/components/NavBadge";
 
-const ITENS: Array<{ id: Tab; label: string; icon: string }> = [
-  {
-    id: "painel",
-    label: "Painel inicial",
-    icon: `<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>`,
-  },
-  ...TABS,
-];
+// mesma lista e ordem da barra do celular (Início primeiro)
+const ITENS = TABS;
 
 /** Navegação lateral do catálogo profissional, só em telas grandes (`lg:`) -
  * mesmo padrão visual de components/painel/PainelSidebar.tsx (empresa), mas
  * troca de seção via estado (setTab) em vez de rota, já que aqui é tudo uma
  * página só (ver components/ProfissionalTabs.tsx). No mobile a navegação
  * continua sendo só a barra fixa do rodapé (MobileTabBar, dentro do próprio
- * ProfissionalTabs.tsx), que não ganha o item "Painel inicial" de propósito -
- * ele só existe no desktop. */
+ * ProfissionalTabs.tsx), com os mesmos itens. */
 export default function ProfissionalPainelSidebar() {
   const { tab, setTab, vagasBadge } = useProfissionalTab();
 

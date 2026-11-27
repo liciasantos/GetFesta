@@ -6,13 +6,13 @@ import { TABS, type Tab } from "@/lib/profissional-tabs";
 import NavBadge from "@/components/NavBadge";
 
 const TabContext = createContext<{ tab: Tab; setTab: (t: Tab) => void; vagasBadge: number }>({
-  tab: "perfil",
+  tab: "inicio",
   setTab: () => {},
   vagasBadge: 0,
 });
 
-/** Shell de navegação por abas (Perfil/Galeria/Calendário/Vagas + Painel
- * inicial só no desktop) - no mobile troca de aba pela barra fixa do rodapé
+/** Shell de navegação por abas (Início/Vagas/Galeria/Calendário/Perfil) - no
+ * mobile troca de aba pela barra fixa do rodapé
  * (MobileTabBar), no desktop pela sidebar (components/painel/
  * ProfissionalPainelSidebar.tsx). Os dois só trocam o estado `tab` local -
  * mesma árvore de componentes, sem duplicar nenhum client component nem
@@ -20,7 +20,7 @@ const TabContext = createContext<{ tab: Tab; setTab: (t: Tab) => void; vagasBadg
  * dessincronizado entre abas. */
 export function ProfissionalTabsProvider({
   children,
-  initialTab = "perfil",
+  initialTab = "inicio",
   vagasBadge = 0,
   vagasNaoVistas = 0,
 }: {
@@ -31,7 +31,13 @@ export function ProfissionalTabsProvider({
   /** quantas das vagas do selo são novas ainda não vistas - saem do selo ao abrir a aba Vagas */
   vagasNaoVistas?: number;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTabState] = useState<Tab>(initialTab);
+  // troca de aba sempre volta pro topo (no celular o conteúdo da aba anterior
+  // podia deixar a nova aba já rolada pro meio)
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
   const [vistas, setVistas] = useState(false);
   const marcou = useRef(false);
 
@@ -67,7 +73,7 @@ export function useProfissionalTab() {
 export function LarguraPorAba({ children }: { children: ReactNode }) {
   const { tab } = useContext(TabContext);
   return (
-    <div className={`mx-auto px-6 py-10 ${tab === "vagas" ? "max-w-2xl lg:max-w-6xl" : "max-w-2xl"}`}>{children}</div>
+    <div className={`mx-auto px-6 py-10 ${tab === "vagas" || tab === "inicio" ? "max-w-2xl lg:max-w-6xl" : "max-w-2xl"}`}>{children}</div>
   );
 }
 
@@ -76,8 +82,48 @@ export function TabSection({ tab, children }: { tab: Tab; children: ReactNode })
   return <div className={active === tab ? "block" : "hidden"}>{children}</div>;
 }
 
-/** Atalho usado no "Painel inicial" (desktop) pra pular direto pra outra
- * seção, sem precisar passar pela sidebar. */
+/** Mostra o conteúdo em todas as abas, menos nas listadas (ex.: avisos que a
+ * aba Início já mostra do jeito dela). */
+export function ForaDasAbas({ abas, children }: { abas: Tab[]; children: ReactNode }) {
+  const { tab } = useContext(TabContext);
+  return abas.includes(tab) ? null : <>{children}</>;
+}
+
+/** Link/botão que troca de aba, com o visual que quem usa escolher. */
+export function IrParaAba({
+  tabId,
+  children,
+  className,
+  ancora,
+  ariaLabel,
+}: {
+  tabId: Tab;
+  children: ReactNode;
+  className?: string;
+  /** id de um elemento pra rolar até ele depois de trocar */
+  ancora?: string;
+  ariaLabel?: string;
+}) {
+  const { setTab } = useContext(TabContext);
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={() => {
+        setTab(tabId);
+        if (ancora)
+          requestAnimationFrame(() =>
+            document.getElementById(ancora)?.scrollIntoView({ behavior: "smooth", block: "center" })
+          );
+      }}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Atalho pra pular direto pra outra seção, sem precisar passar pela sidebar. */
 export function TabShortcutButton({ tabId, label }: { tabId: Tab; label: string }) {
   const { setTab } = useContext(TabContext);
   return (
@@ -99,7 +145,7 @@ function MobileTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(31,41,51,0.08)] lg:hidden"
       aria-label="Navegação do catálogo profissional"
     >
-      <div className="mx-auto grid max-w-2xl grid-cols-4">
+      <div className="mx-auto grid max-w-2xl grid-cols-5">
         {TABS.map((t) => {
           const isActive = tab === t.id;
           return (
@@ -107,7 +153,7 @@ function MobileTabBar() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`flex flex-col items-center gap-1 py-2 text-[11.5px] font-bold ${
+              className={`flex flex-col items-center gap-1 py-2 text-[11px] font-bold ${
                 isActive ? "text-accent-dark" : "text-muted-2"
               }`}
               aria-current={isActive ? "page" : undefined}

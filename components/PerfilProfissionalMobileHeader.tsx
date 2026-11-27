@@ -34,6 +34,9 @@ export default function PerfilProfissionalMobileHeader({
     });
   }
 
+  // a aba Início tem a própria saudação e os avisos dela
+  if (tab === "inicio") return null;
+
   if (tab === "perfil") {
     return (
       <div className="-mx-6 -mt-10 sm:hidden">
