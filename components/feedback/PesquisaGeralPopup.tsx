@@ -32,13 +32,25 @@ const FORA = [
 ];
 
 const ESPERA_MS = 5000;
+/** "Responder depois" / X / Esc / clique fora: some por estes dias neste aparelho. */
+const DIAS_ADIAR = 3;
+const CHAVE_ADIADA = "gf_pesquisa_adiada_ate";
 
-/** Pop-up da pesquisa geral (ver PesquisaGeral.tsx). Obrigatório: não tem X,
- * Esc nem clique fora - só sai depois de responder. A nota de 0 a 10 é a única
- * coisa exigida; comentário e sugestão são opcionais. */
+function adiadaAgora(): boolean {
+  try {
+    return Number(localStorage.getItem(CHAVE_ADIADA) ?? 0) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+/** Pop-up da pesquisa geral (ver PesquisaGeral.tsx). Pode ser fechado (X, Esc,
+ * clique fora ou "Responder depois"): volta depois de alguns dias. A nota de 0
+ * a 10 é a única coisa exigida; comentário e sugestão são opcionais. */
 export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boolean }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
+  const [dispensada, setDispensada] = useState(false);
   const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
   const [nota, setNota] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState("");
@@ -46,6 +58,7 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
   const [state, formAction, pending] = useActionState<FeedbackState, FormData>(enviarPesquisaGeral, undefined);
   const [, startTransition] = useTransition();
   const caixaRef = useRef<HTMLDivElement>(null);
+  const fecharRef = useRef<() => void>(() => {});
 
   const bloqueada = FORA.some((r) => r.test(pathname));
   const respondida = !!state?.ok;
@@ -53,7 +66,7 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
   // abre alguns segundos depois da página aparecer, e nunca por cima de outra
   // janela (ex.: convite do WhatsApp) - espera ela fechar
   useEffect(() => {
-    if (jaRespondeu || bloqueada || aberto) return;
+    if (jaRespondeu || bloqueada || aberto || dispensada || adiadaAgora()) return;
     let t = window.setTimeout(function tentar() {
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
         t = window.setTimeout(tentar, 2000);
@@ -62,7 +75,7 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
       setAberto(true);
     }, ESPERA_MS);
     return () => window.clearTimeout(t);
-  }, [jaRespondeu, bloqueada, aberto]);
+  }, [jaRespondeu, bloqueada, aberto, dispensada]);
 
   // trava a rolagem do fundo e mantém o foco dentro da janela
   useEffect(() => {
@@ -70,7 +83,11 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
     const overflowAntes = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") e.preventDefault();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        fecharRef.current();
+        return;
+      }
       if (e.key !== "Tab" || !caixaRef.current) return;
       const focaveis = caixaRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), textarea, a[href]");
       if (focaveis.length === 0) return;
@@ -101,6 +118,21 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
     alvo?.focus();
   }, [aberto, etapa, respondida]);
 
+  /** Fecha sem responder: adia por alguns dias. Depois de responder, só fecha. */
+  function fechar() {
+    if (!respondida) {
+      try {
+        localStorage.setItem(CHAVE_ADIADA, String(Date.now() + DIAS_ADIAR * 24 * 60 * 60 * 1000));
+      } catch {}
+    }
+    setDispensada(true);
+    setAberto(false);
+  }
+
+  useEffect(() => {
+    fecharRef.current = fechar;
+  });
+
   if (!aberto || (jaRespondeu && !respondida)) return null;
 
   function enviar() {
@@ -119,14 +151,28 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
     "w-full resize-none rounded-xl border border-border-strong bg-surface px-3.5 py-3 text-[16px] leading-relaxed focus:border-accent focus:outline-none sm:text-[14.5px]";
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-text/60 p-4">
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-text/60 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !pending) fechar();
+      }}
+    >
       <div
         ref={caixaRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pesquisa-titulo"
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-[540px] overflow-y-auto rounded-[20px] bg-surface px-5 pb-5 pt-6 shadow-[0_24px_60px_rgba(31,41,51,0.28)] motion-safe:animate-[subir_220ms_ease-out] sm:px-9 sm:pb-7 sm:pt-9"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[540px] overflow-y-auto rounded-[20px] bg-surface px-5 pb-5 pt-6 shadow-[0_24px_60px_rgba(31,41,51,0.28)] motion-safe:animate-[subir_220ms_ease-out] sm:px-9 sm:pb-7 sm:pt-9"
       >
+        <button
+          type="button"
+          onClick={fechar}
+          disabled={pending}
+          aria-label={respondida ? "Fechar" : "Fechar e responder depois"}
+          className="absolute right-2.5 top-2.5 flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-text sm:right-4 sm:top-4"
+        >
+          <Icon name="x" className="h-5 w-5" />
+        </button>
         {respondida ? (
           <div className="flex flex-col items-center gap-3 py-1 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ok-soft text-ok">
@@ -138,7 +184,7 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
             <p className="text-[14.5px] leading-relaxed text-muted">
               Ela já chegou para a nossa equipe. Sempre que quiser contar mais, use “Enviar feedback” no menu da sua conta.
             </p>
-            <button type="button" data-foco onClick={() => setAberto(false)} className={`${buttonClass("primary")} mt-2 w-full sm:w-auto`}>
+            <button type="button" data-foco onClick={fechar} className={`${buttonClass("primary")} mt-2 w-full sm:w-auto`}>
               Continuar navegando
             </button>
           </div>
@@ -150,7 +196,7 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
                 Como está sendo sua experiência na GetFesta?
               </h2>
               <p className="text-[14px] leading-relaxed text-muted sm:text-[14.5px]">
-                Antes de continuar, conte pra gente. Sua resposta vai direto para a nossa equipe e ajuda a melhorar o site para você.
+                Leva menos de 1 minuto. Sua resposta vai direto para a nossa equipe e ajuda a melhorar o site para você.
               </p>
             </div>
             <fieldset className="flex flex-col gap-2.5">
@@ -183,6 +229,9 @@ export default function PesquisaGeralPopup({ jaRespondeu }: { jaRespondeu: boole
             </fieldset>
             <button type="button" disabled={nota === null} onClick={() => setEtapa(2)} className={`${buttonClass("primary")} w-full disabled:opacity-100 disabled:bg-surface-alt disabled:text-muted`}>
               {nota === null ? "Escolha uma nota para continuar" : "Continuar"}
+            </button>
+            <button type="button" onClick={fechar} className="-mt-1 self-center px-3 py-1.5 text-[13.5px] font-semibold text-muted underline-offset-2 hover:text-text hover:underline">
+              Responder depois
             </button>
           </div>
         ) : etapa === 2 ? (
