@@ -13,6 +13,8 @@ import { dispositivoAtual } from "@/components/feedback/dispositivo";
  * publicar, editar): o pop-up não abre ali. */
 const FORA = [
   /^\/admin/,
+  /^\/baixar-app/,
+  /^\/offline/,
   /^\/cadastro/,
   /^\/completar-cadastro/,
   /^\/entrar/,

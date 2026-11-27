@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
@@ -10,6 +10,8 @@ import GoogleAdsenseHead from "@/components/GoogleAdsenseHead";
 import ClarityScript from "@/components/ClarityScript";
 import GoogleTagManagerScript, { GoogleTagManagerNoScript } from "@/components/GoogleTagManager";
 import MobileAccountNav from "@/components/MobileAccountNav";
+import PwaServiceWorker from "@/components/PwaServiceWorker";
+import { SCRIPT_CAPTURA_INSTALACAO } from "@/lib/pwa";
 import { getSession } from "@/lib/auth";
 import { getVagasBadgeCount } from "@/lib/data/vagas";
 
@@ -51,6 +53,18 @@ export const metadata: Metadata = {
     title: TITULO_SITE,
     description: DESCRICAO_SITE,
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "GetFesta",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1F2933",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -63,10 +77,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="pt-BR" className={`h-full ${inter.variable} ${manrope.variable}`}>
+      <head>
+        {/* guarda o "Instalar app" do Chrome antes do React carregar (ver lib/pwa.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_CAPTURA_INSTALACAO }} />
+      </head>
       <body className="min-h-full flex flex-col antialiased">
-        {/* strategy="beforeInteractive" faz o Next.js injetar esse script no
-            <head>, independente de estar declarado aqui dentro do <body> -
-            é a forma documentada de carregar o GTM no App Router. */}
+        {/* strategy="afterInteractive" (ver GoogleTagManager.tsx) - o Next.js
+            ainda injeta esse script no <head>, independente de estar
+            declarado aqui dentro do <body>, só que sem bloquear a hidratação
+            da página. */}
         <GoogleTagManagerScript />
         <GoogleTagManagerNoScript />
         <GoogleAdsenseHead />
@@ -78,6 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <GoogleAdBanner />
         <SiteFooter />
         <CookieConsent />
+        <PwaServiceWorker />
       </body>
     </html>
   );

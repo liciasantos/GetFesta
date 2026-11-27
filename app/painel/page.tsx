@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
+import AppBanner from "@/components/app/AppBanner";
 import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -221,6 +222,7 @@ export default async function PainelPage() {
           ))}
         </div>
 
+        <AppBanner publico="empresa" dispensavel className="mt-8" />
         <AnunciosPagos local="painel_empresa" colunas={2} className="mt-8" />
       </div>
 

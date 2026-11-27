@@ -32,6 +32,7 @@ const COLUNAS = [
   {
     titulo: "Institucional",
     links: [
+      { label: "Baixar o app", href: "/baixar-app" },
       { label: "Quem somos", href: "/quem-somos" },
       { label: "Contato", href: "/contato" },
       { label: "Enviar feedback", href: "/feedback" },

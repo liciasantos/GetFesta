@@ -32,6 +32,7 @@ import PedidosCarousel from "@/components/PedidosCarousel";
 import DestaquesGrid from "@/components/DestaquesGrid";
 import HelpIcon from "@/components/HelpIcon";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
+import AppBanner from "@/components/app/AppBanner";
 import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 
@@ -137,6 +138,13 @@ export default async function HomePage() {
               Ver mais pedidos
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* APP — instalar no celular + notificações (some dentro do app instalado) */}
+      <section className="reveal px-6 pt-12 sm:pt-14 [@media(display-mode:standalone)]:hidden">
+        <div className="mx-auto max-w-6xl">
+          <AppBanner />
         </div>
       </section>
 

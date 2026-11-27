@@ -32,6 +32,7 @@ import PerfilProfissionalForm from "./PerfilProfissionalForm";
 import VagasProfissionalLista, { type VagaProfissional } from "@/components/VagasProfissionalLista";
 import FeedbackRapido from "@/components/feedback/FeedbackRapido";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
+import AppBanner from "@/components/app/AppBanner";
 import AvaliacaoPendenteCard from "@/components/avaliacao-empresa/AvaliacaoPendenteCard";
 import SituacaoAvaliacao from "@/components/avaliacao-empresa/SituacaoAvaliacao";
 import { listAvaliacoesEmpresaPendentes, notasEmpresas, situacaoAvaliacaoVagas } from "@/lib/data/avaliacoes-empresa";
@@ -388,6 +389,7 @@ export default async function PerfilProfissionalPage({
 
       {/* fora das abas: aparece em qualquer aba (a "Perfil" é a que abre por
           padrão e a "Painel" não existe no menu do celular) */}
+      <AppBanner publico="profissional" dispensavel className="mt-10" />
       <AnunciosPagos local="painel_profissional" colunas={2} className="mt-10" />
       </LarguraPorAba>
       </div>

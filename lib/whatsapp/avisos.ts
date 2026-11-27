@@ -1,5 +1,6 @@
 import { query, queryOne } from "@/lib/db";
 import { nomeDaVaga } from "@/lib/vaga";
+import { enviarPush, SQL_RECEBE_AVISO } from "@/lib/push";
 import { enfileirar, urlSite } from "./fila";
 
 /** Monta e enfileira cada aviso de WhatsApp a partir do fato que aconteceu.
@@ -47,7 +48,7 @@ export function avisarPedidoNovo(pedidoId: string) {
     if (!p) return;
     const empresas = await query<{ usuario_id: string }>(
       `SELECT e.usuario_id FROM empresas e
-         JOIN usuarios u ON u.id = e.usuario_id AND u.whatsapp_avisos
+         JOIN usuarios u ON u.id = e.usuario_id AND ${SQL_RECEBE_AVISO}
         WHERE EXISTS (SELECT 1 FROM pedido_categorias pc
                         JOIN empresa_categorias ec ON ec.categoria_id = pc.categoria_id AND ec.empresa_id = e.usuario_id
                        WHERE pc.pedido_id = $1)
@@ -67,6 +68,10 @@ export function avisarPedidoNovo(pedidoId: string) {
       "pedido_novo",
       empresas.map((e) => ({ usuarioId: e.usuario_id, chave: `pedido_novo:${pedidoId}:${e.usuario_id}`, texto }))
     );
+    await enviarPush(
+      empresas.map((e) => e.usuario_id),
+      { titulo: "🎉 Novo pedido de orçamento", texto: `${p.tipo_evento} · ${p.data} · ${p.cidade_nome}`, url: "/painel/pedidos", tag: `pedido:${pedidoId}` }
+    );
   });
 }
 
@@ -77,7 +82,7 @@ export function avisarVagaNova(vagaId: string) {
     if (!v) return;
     const profs = await query<{ usuario_id: string }>(
       `SELECT p.usuario_id FROM profissionais p
-         JOIN usuarios u ON u.id = p.usuario_id AND u.whatsapp_avisos
+         JOIN usuarios u ON u.id = p.usuario_id AND ${SQL_RECEBE_AVISO}
          JOIN bairros pb ON pb.id = p.bairro_id
          JOIN cidades pci ON pci.id = pb.cidade_id
          JOIN vagas_profissionais v ON v.id = $1
@@ -95,6 +100,15 @@ export function avisarVagaNova(vagaId: string) {
       "vaga_nova",
       profs.map((p) => ({ usuarioId: p.usuario_id, chave: `vaga_nova:${vagaId}:${p.usuario_id}`, texto }))
     );
+    await enviarPush(
+      profs.map((p) => p.usuario_id),
+      {
+        titulo: "📣 Nova vaga para você",
+        texto: `${nomeDaVaga(v)} · ${v.nome_fantasia} · ${v.data} às ${v.hora} · ${v.cidade_nome}`,
+        url: `/vaga/${v.id}`,
+        tag: `vaga:${v.id}`,
+      }
+    );
   });
 }
 
@@ -109,6 +123,12 @@ export function avisarCandidatura(vagaId: string, profissionalId: string) {
       `${prof.nome} se candidatou para ${nomeDaVaga(v)} (${v.data} às ${v.hora}).\n\n` +
       `Veja o perfil e escolha quem vai:\n${urlSite()}/painel/vagas/${v.id}`;
     await enfileirar("candidatura_nova", [{ usuarioId: v.empresa_id, chave: `candidatura:${vagaId}:${profissionalId}`, texto }]);
+    await enviarPush([v.empresa_id], {
+      titulo: "🙋 Novo candidato na sua vaga",
+      texto: `${prof.nome} se candidatou para ${nomeDaVaga(v)} (${v.data} às ${v.hora}).`,
+      url: `/painel/vagas/${v.id}`,
+      tag: `candidatos:${v.id}`,
+    });
   });
 }
 
@@ -124,6 +144,11 @@ export function avisarSelecionado(vagaId: string, profissionalId: string) {
     await enfileirar("vaga_selecionado", [
       { usuarioId: profissionalId, chave: `selecionado:${vagaId}:${profissionalId}:${Date.now()}`, texto },
     ]);
+    await enviarPush([profissionalId], {
+      titulo: "✅ Você foi escolhido(a)!",
+      texto: `${v.nome_fantasia} escolheu você para ${nomeDaVaga(v)} · ${v.data} às ${v.hora}.`,
+      url: "/perfil-profissional?tab=vagas",
+    });
   });
 }
 
@@ -139,6 +164,11 @@ export function avisarDesistencia(vagaId: string, profissionalNome: string) {
     await enfileirar("vaga_desistencia", [
       { usuarioId: v.empresa_id, chave: `desistencia:${vagaId}:${profissionalNome}:${Date.now()}`, texto },
     ]);
+    await enviarPush([v.empresa_id], {
+      titulo: "⚠️ Um profissional desistiu da sua vaga",
+      texto: `${profissionalNome} não vai mais para ${nomeDaVaga(v)} (${v.data}). A vaga voltou a ficar aberta.`,
+      url: `/painel/vagas/${v.id}`,
+    });
   });
 }
 
@@ -174,6 +204,16 @@ export async function enfileirarLembretes(): Promise<number> {
         },
       ]);
     }
+    // push: roda uma vez por dia (primeiraVezHoje no /api/whatsapp/processar)
+    await enviarPush(
+      v.selecionados.map((s) => s.id),
+      {
+        titulo: "⏰ Seu evento é amanhã",
+        texto: `${nomeDaVaga(v)} · ${v.nome_fantasia} · ${v.data} às ${v.hora} · ${v.cidade_nome}`,
+        url: "/perfil-profissional?tab=vagas",
+        tag: `lembrete:${v.id}`,
+      }
+    );
     const nomes = v.selecionados.map((s) => s.nome).join(", ");
     n += await enfileirar("lembrete_vaga", [
       {
@@ -185,6 +225,12 @@ export async function enfileirarLembretes(): Promise<number> {
           `Profissional(is) confirmado(s): ${nomes}\n\n${urlSite()}/painel/vagas/${v.id}`,
       },
     ]);
+    await enviarPush([v.empresa_id], {
+      titulo: "⏰ Evento amanhã",
+      texto: `${nomeDaVaga(v)} · ${v.data} às ${v.hora} · Confirmado(s): ${nomes}`,
+      url: `/painel/vagas/${v.id}`,
+      tag: `lembrete:${v.id}`,
+    });
   }
   return n;
 }
