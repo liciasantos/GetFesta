@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { conflitoAgenda } from "@/lib/data/disponibilidade";
 import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
 import { avisarCandidatura, avisarDesistencia, avisarEnderecoVaga, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
@@ -168,9 +169,36 @@ export async function candidatarVaga(vagaId: string): Promise<CandidatarVagaResu
     return { error: "Só profissionais logados podem se candidatar." };
   }
 
-  const vaga = await queryOne<{ status: string }>(`SELECT status FROM vagas_profissionais WHERE id = $1`, [vagaId]);
+  const vaga = await queryOne<{ status: string; data: string; hora: string; duracao_horas: string }>(
+    `SELECT status, data_evento::text AS data, to_char(hora_inicio, 'HH24:MI') AS hora, duracao_horas
+       FROM vagas_profissionais WHERE id = $1`,
+    [vagaId]
+  );
   if (!vaga || vaga.status !== "aberta") {
     return { error: "Essa vaga não está mais disponível." };
+  }
+
+  // um evento por vez: não deixa se candidatar a uma vaga em horário já ocupado
+  const jaCandidato = await queryOne(`SELECT 1 FROM vaga_candidaturas WHERE vaga_id = $1 AND profissional_id = $2`, [
+    vagaId,
+    session.usuarioId,
+  ]);
+  if (!jaCandidato) {
+    const conflito = await conflitoAgenda(
+      session.usuarioId,
+      vaga.data,
+      vaga.hora,
+      calcularHoraFim(vaga.hora, Number(vaga.duracao_horas)),
+      { ignorarVagaId: vagaId }
+    );
+    if (conflito?.tipo === "vaga") {
+      return { error: `Você já tem um evento nesse dia e horário: ${conflito.descricao}, ${conflito.quando}.` };
+    }
+    if (conflito) {
+      return {
+        error: `Você marcou esse horário como indisponível no seu calendário (${conflito.quando}). Libere o horário na aba Calendário para se candidatar.`,
+      };
+    }
   }
 
   const inserida = await query(
@@ -319,6 +347,26 @@ export async function selecionarCandidatoVaga(vagaId: string, profissionalId: st
   const totalSelecionados = Number(jaSelecionados?.total ?? 0);
   if (totalSelecionados >= vaga.vagas_desejadas) {
     return { error: "Todas as vagas dessa publicação já foram preenchidas." };
+  }
+
+  // um evento por vez: o profissional já foi escolhido para outro evento nesse horário?
+  const quando = await queryOne<{ data: string; hora: string }>(
+    `SELECT data_evento::text AS data, to_char(hora_inicio, 'HH24:MI') AS hora FROM vagas_profissionais WHERE id = $1`,
+    [vagaId]
+  );
+  if (quando) {
+    const conflito = await conflitoAgenda(
+      profissionalId,
+      quando.data,
+      quando.hora,
+      calcularHoraFim(quando.hora, Number(vaga.duracao_horas)),
+      { ignorarVagaId: vagaId, soVagas: true }
+    );
+    if (conflito) {
+      return {
+        error: `Esse profissional já foi escolhido para outro evento nesse dia e horário (${conflito.quando}). Escolha outro candidato.`,
+      };
+    }
   }
 
   await query(`UPDATE vaga_candidaturas SET status = 'selecionado' WHERE vaga_id = $1 AND profissional_id = $2`, [

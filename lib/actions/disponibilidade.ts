@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { query, queryOne, pool } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { conflitoAgenda, type ConflitoAgenda } from "@/lib/data/disponibilidade";
 
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -20,6 +21,13 @@ function validarDataFutura(data: string): string | null {
 function normalizarObservacao(observacao: string | null | undefined): string | null {
   const limpa = observacao?.trim();
   return limpa ? limpa.slice(0, 200) : null;
+}
+
+/** Mensagem de horário ocupado no calendário. */
+function msgConflito(c: ConflitoAgenda): string {
+  return c.tipo === "vaga"
+    ? `Nesse horário você já tem um evento: ${c.descricao}, ${c.quando}.`
+    : `Esse horário se sobrepõe a outro que você já marcou nesse dia (${c.quando}).`;
 }
 
 export type ToggleDiaResult = { error?: string; indisponivel?: boolean; id?: string };
@@ -155,6 +163,10 @@ export async function adicionarBloqueioHorario(
   );
   if (diaInteiro) return { error: "Esse dia já está marcado como indisponível o dia inteiro." };
 
+  // não deixa dois compromissos no mesmo dia e horário (nem parcialmente)
+  const conflito = await conflitoAgenda(session.usuarioId, data, horaInicio, horaFim);
+  if (conflito) return { error: msgConflito(conflito) };
+
   let novoId: string;
   try {
     const inserido = await queryOne<{ id: string }>(
@@ -184,6 +196,14 @@ export async function editarBloqueioHorario(
   if (!RE_UUID.test(id)) return { error: "Bloqueio inválido." };
   if (!RE_HORA.test(horaInicio) || !RE_HORA.test(horaFim)) return { error: "Horário inválido." };
   if (horaFim <= horaInicio) return { error: "O horário final precisa ser depois do horário inicial." };
+
+  const atual = await queryOne<{ data: string }>(
+    `SELECT data::text AS data FROM profissional_dias_indisponiveis WHERE id = $1 AND profissional_id = $2`,
+    [id, session.usuarioId]
+  );
+  if (!atual) return { error: "Bloqueio não encontrado." };
+  const conflito = await conflitoAgenda(session.usuarioId, atual.data, horaInicio, horaFim, { ignorarId: id });
+  if (conflito) return { error: msgConflito(conflito) };
 
   try {
     const atualizado = await queryOne<{ id: string }>(
