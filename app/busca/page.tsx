@@ -3,7 +3,8 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { listCategorias, listCidades } from "@/lib/data/geo";
 import { paginaMetadata } from "@/lib/seo";
-import { agruparCidadesPorMacrorregiao } from "@/lib/estados";
+import { ESTADOS } from "@/lib/estados";
+import FiltroEstadoCidade from "@/components/busca/FiltroEstadoCidade";
 import { searchEmpresas } from "@/lib/data/empresas";
 import { getConfiguracoesSite, CONFIG_BUSCA_BANNER_BG } from "@/lib/data/config";
 import { getRegiaoAtual } from "@/lib/actions/regiao";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = paginaMetadata({
   title: "Buscar Fornecedores de Festa | GetFesta",
-  description: "Filtre buffets, decoradores, salões, fotógrafos e outros fornecedores de festa por categoria, cidade e orçamento — grátis, sem cadastro.",
+  description: "Filtre buffets, decoradores, salões, fotógrafos e outros fornecedores de festa por categoria, estado, cidade e orçamento — grátis, sem cadastro.",
 });
 
 const FAIXAS = [
@@ -28,23 +29,33 @@ const FAIXAS = [
 export default async function BuscaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ categoria?: string; cidadeId?: string; faixa?: string }>;
+  searchParams: Promise<{ categoria?: string; estado?: string; cidadeId?: string; faixa?: string }>;
 }) {
   const sp = await searchParams;
-  const regiaoAtual = await getRegiaoAtual();
-  const [categorias, cidades, empresas, config] = await Promise.all([
+  const [regiaoAtual, cidades] = await Promise.all([getRegiaoAtual(), listCidades()]);
+
+  // Estado: o escolhido na busca; se a pessoa ainda não buscou, o da região
+  // escolhida na barra do topo (ou o da cidade, em links antigos ?cidadeId=).
+  // "Todos os estados" na busca (estado="") vale mais que a região do topo.
+  const cidadeEscolhida = sp.cidadeId ? cidades.find((c) => c.id === Number(sp.cidadeId)) : undefined;
+  const estadosComCidades = ESTADOS.filter((e) => cidades.some((c) => c.estado === e.sigla));
+  const estadoValido = (s: string | null | undefined) => (s && estadosComCidades.some((e) => e.sigla === s) ? s : "");
+  const estado =
+    sp.estado !== undefined ? estadoValido(sp.estado) : estadoValido(cidadeEscolhida?.estado ?? regiaoAtual);
+  // cidade só vale se for do estado escolhido
+  const cidade = cidadeEscolhida && (!estado || cidadeEscolhida.estado === estado) ? cidadeEscolhida : undefined;
+
+  const [categorias, empresas, config] = await Promise.all([
     listCategorias(),
-    listCidades(),
     searchEmpresas({
       categoriaSlug: sp.categoria || undefined,
-      cidadeId: sp.cidadeId ? Number(sp.cidadeId) : undefined,
-      // cidade escolhida na própria busca é mais específica, tem prioridade
-      // sobre o filtro de região da barra utilitária.
-      estado: !sp.cidadeId && regiaoAtual ? regiaoAtual : undefined,
+      cidadeId: cidade?.id,
+      estado: !cidade && estado ? estado : undefined,
       faixa: (sp.faixa as "ate_700" | "700_3000" | "3000_8000" | "acima_8000") || undefined,
     }),
     getConfiguracoesSite(),
   ]);
+  const nomeEstado = ESTADOS.find((e) => e.sigla === estado)?.nome;
 
   return (
     <div>
@@ -58,10 +69,13 @@ export default async function BuscaPage({
 
         <div className="relative mx-auto w-full max-w-6xl px-6 py-10">
           <h1 className="text-2xl font-extrabold text-white sm:text-[28px]">Buscar fornecedores</h1>
-          <p className="mt-1 text-[13.5px] text-white/85">Filtre por categoria, cidade e faixa de orçamento.</p>
+          <p className="mt-1 text-[13.5px] text-white/85">Filtre por categoria, estado, cidade e faixa de orçamento.</p>
 
-          <form className="mt-5 grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-4 shadow-card-hover sm:grid-cols-4">
-            <select name="categoria" defaultValue={sp.categoria ?? ""} className="rounded-md border border-border px-2.5 py-2 text-sm">
+          <form className="mt-5 grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-4 shadow-card-hover sm:grid-cols-2 lg:grid-cols-5">
+            <label className="sr-only" htmlFor="busca-categoria">
+              Categoria
+            </label>
+            <select id="busca-categoria" name="categoria" defaultValue={sp.categoria ?? ""} className="rounded-md border border-border px-2.5 py-2 text-[16px] sm:text-sm">
               <option value="">Todas as categorias</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.slug}>
@@ -69,26 +83,24 @@ export default async function BuscaPage({
                 </option>
               ))}
             </select>
-            <select name="cidadeId" defaultValue={sp.cidadeId ?? ""} className="rounded-md border border-border px-2.5 py-2 text-sm">
-              <option value="">Todas as cidades</option>
-              {[...agruparCidadesPorMacrorregiao(cidades).entries()].map(([regiao, cidadesDaRegiao]) => (
-                <optgroup key={regiao} label={regiao}>
-                  {cidadesDaRegiao.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <select name="faixa" defaultValue={sp.faixa ?? ""} className="rounded-md border border-border px-2.5 py-2 text-sm">
+            <FiltroEstadoCidade
+              key={`${estado}-${cidade?.id ?? ""}`}
+              estados={estadosComCidades.map((e) => ({ sigla: e.sigla, nome: e.nome }))}
+              cidades={cidades}
+              estadoInicial={estado}
+              cidadeInicial={cidade ? String(cidade.id) : ""}
+            />
+            <label className="sr-only" htmlFor="busca-faixa">
+              Orçamento
+            </label>
+            <select id="busca-faixa" name="faixa" defaultValue={sp.faixa ?? ""} className="rounded-md border border-border px-2.5 py-2 text-[16px] sm:text-sm">
               {FAIXAS.map((f) => (
                 <option key={f.value} value={f.value}>
                   {f.label}
                 </option>
               ))}
             </select>
-            <button className="rounded-lg bg-accent-strong px-4 py-2 text-sm font-bold text-white hover:bg-accent-dark">Filtrar</button>
+            <button className="min-h-11 rounded-lg bg-accent-strong px-4 py-2 text-sm font-bold text-white hover:bg-accent-dark sm:col-span-2 lg:col-span-1">Filtrar</button>
           </form>
         </div>
       </div>
@@ -128,7 +140,11 @@ export default async function BuscaPage({
             ))}
             {empresas.length === 0 && (
               <p className="col-span-full text-sm text-muted">
-                Nenhum fornecedor encontrado por aqui ainda — que tal ampliar o raio de busca?
+                {cidade
+                  ? `Nenhum fornecedor encontrado em ${cidade.nome} ainda. Tente buscar só pelo estado, sem escolher a cidade.`
+                  : nomeEstado
+                    ? `Nenhum fornecedor encontrado em ${nomeEstado} ainda. Tente outra categoria ou "Todos os estados".`
+                    : "Nenhum fornecedor encontrado por aqui ainda. Tente outra categoria ou faixa de orçamento."}
               </p>
             )}
           </div>
