@@ -17,7 +17,7 @@ export default function ProdutoCard({ produto }: { produto: ProdutoAfiliado }) {
         <Link href={`/produtos/${produto.slug}`}>
           {produto.imagem_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={produto.imagem_url} alt={produto.nome} className="aspect-square w-full object-cover" />
+            <img loading="lazy" decoding="async" src={produto.imagem_url} alt={produto.nome} className="aspect-square w-full object-cover" />
           ) : (
             <PlaceholderImg className="aspect-square w-full" />
           )}

@@ -37,6 +37,8 @@ export type Artigo = {
   data: string;
   minutosLeitura: number;
   capa: { emoji: string; de: string; para: string };
+  /** foto da capa (public/blog/<slug>.webp, já reduzida); sem ela cai no gradiente com emoji */
+  imagem?: string;
   blocos: Bloco[];
   cta: { texto: string; botao: string; href: string };
 };
@@ -44,6 +46,7 @@ export type Artigo = {
 export const ARTIGOS: Artigo[] = [
   {
     slug: "temas-de-festa-infantil-mais-procurados-2026",
+    imagem: "/blog/temas-de-festa-infantil-mais-procurados-2026.webp",
     titulo: "5 temas de festa infantil mais procurados em 2026",
     resumo:
       "Stitch, Homem-Aranha, Patrulha Canina, Moana e Casa Mágica da Gabby: veja os temas de festa infantil em alta em 2026, com cores e dicas de decoração.",
@@ -156,6 +159,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "pegue-e-monte-temas-mais-alugados-2026",
+    imagem: "/blog/pegue-e-monte-temas-mais-alugados-2026.webp",
     titulo: "10 temas de pegue e monte mais alugados em 2026",
     resumo:
       "O que é pegue e monte, os 10 temas mais alugados em 2026 e o passo a passo para alugar e montar a decoração da festa sem dor de cabeça.",
@@ -234,6 +238,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "como-escolher-tema-festa-infantil-tendencias-2027",
+    imagem: "/blog/como-escolher-tema-festa-infantil-tendencias-2027.webp",
     titulo: "Como escolher o tema da festa infantil (e os temas em alta para 2027)",
     resumo:
       "Passo a passo simples para escolher o tema da festa infantil sem erro e as apostas de temas em alta para 2027, com base nos lançamentos de filmes previstos.",
@@ -303,6 +308,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "checklist-festa-infantil-passo-a-passo",
+    imagem: "/blog/checklist-festa-infantil-passo-a-passo.webp",
     titulo: "Checklist da festa infantil: o que fazer e quando",
     resumo:
       "Checklist simples da festa infantil, do 3º mês antes até o grande dia. Saiba o que resolver em cada etapa para não esquecer nada.",
@@ -360,6 +366,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "como-pedir-orcamento-festa",
+    imagem: "/blog/como-pedir-orcamento-festa.webp",
     titulo: "Como pedir orçamento para festa (e comparar sem cair em cilada)",
     resumo:
       "Passo a passo para pedir orçamentos de buffet, decoração e animação, comparar propostas do jeito certo e fechar com segurança.",
@@ -412,6 +419,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "por-que-fazer-a-festa-do-seu-filho-e-importante",
+    imagem: "/blog/por-que-fazer-a-festa-do-seu-filho-e-importante.webp",
     titulo: "Por que fazer a festa do seu filho é importante?",
     resumo:
       "Mais do que bolo e balões: a festa marca a memória da criança, fortalece laços e celebra uma fase que não volta. Veja por que vale a pena e como fazer sem estourar o orçamento.",
@@ -466,6 +474,7 @@ export const ARTIGOS: Artigo[] = [
   },
   {
     slug: "festa-ou-viagem-como-decidir",
+    imagem: "/blog/festa-ou-viagem-como-decidir.webp",
     titulo: "Festa ou viagem? Como decidir sem culpa",
     resumo:
       "Gastar com a festa de aniversário ou levar a família para viajar? Não existe resposta certa, mas existem boas perguntas para decidir.",

@@ -44,7 +44,7 @@ export default function DestaquesGrid({
             <Link href={`/empresa/${b.empresa_slug}`} className="flex flex-1 flex-col">
               {b.foto_capa ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={b.foto_capa} alt={b.nome_fantasia} className="aspect-square w-full object-cover" />
+                <img loading="lazy" decoding="async" src={b.foto_capa} alt={b.nome_fantasia} className="aspect-square w-full object-cover" />
               ) : (
                 <PlaceholderImg className="aspect-square w-full" />
               )}

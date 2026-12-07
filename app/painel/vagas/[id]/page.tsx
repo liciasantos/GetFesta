@@ -130,7 +130,7 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
             <Link href={`/profissional/${c.profissional_slug}`} className="flex items-center gap-3 hover:underline">
               {c.foto_perfil_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.foto_perfil_url} alt={c.nome} className="h-11 w-11 rounded-full object-cover" />
+                <img loading="lazy" decoding="async" src={c.foto_perfil_url} alt={c.nome} className="h-11 w-11 rounded-full object-cover" />
               ) : (
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft font-display text-sm font-extrabold text-accent-dark">
                   {c.nome[0]?.toUpperCase()}

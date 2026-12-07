@@ -95,7 +95,7 @@ export default async function ArtigoPage({ params }: { params: Promise<{ slug: s
         </p>
 
         <div className="mt-7">
-          <CapaArtigo artigo={artigo} grande />
+          <CapaArtigo artigo={artigo} grande prioridade />
         </div>
 
         {/* para quem não vai ler tudo */}

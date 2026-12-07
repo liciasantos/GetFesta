@@ -282,7 +282,7 @@ export default async function HomePage() {
               >
                 {e.foto_capa ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.foto_capa} alt={e.nome_fantasia} className="aspect-square w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={e.foto_capa} alt={e.nome_fantasia} className="aspect-square w-full object-cover" />
                 ) : (
                   <PlaceholderImg className="aspect-square w-full" />
                 )}

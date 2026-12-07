@@ -1,11 +1,28 @@
+import Image from "next/image";
 import Link from "next/link";
 import { formatarDataArtigo, type Artigo } from "@/lib/blog";
 
-/** Capa ilustrada (gradiente + emoji) - sem foto de banco de imagens. */
-export function CapaArtigo({ artigo, grande = false }: { artigo: Artigo; grande?: boolean }) {
+/** Capa do artigo: foto leve (WebP em public/blog) quando existe; senão a capa
+ * ilustrada (gradiente + emoji). A foto passa por next/image (srcset responsivo). */
+export function CapaArtigo({ artigo, grande = false, prioridade = false }: { artigo: Artigo; grande?: boolean; prioridade?: boolean }) {
+  const proporcao = grande ? "aspect-[21/9] rounded-2xl" : "aspect-[16/9]";
+  if (artigo.imagem) {
+    return (
+      <div className={`relative overflow-hidden bg-surface-alt ${proporcao}`}>
+        <Image
+          src={artigo.imagem}
+          alt={artigo.titulo}
+          fill
+          priority={prioridade}
+          sizes={grande ? "(min-width: 768px) 768px, 100vw" : "(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"}
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </div>
+    );
+  }
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden ${grande ? "aspect-[21/9] rounded-2xl" : "aspect-[16/9]"}`}
+      className={`relative flex items-center justify-center overflow-hidden ${proporcao}`}
       style={{ background: `linear-gradient(135deg, ${artigo.capa.de}, ${artigo.capa.para})` }}
       aria-hidden="true"
     >

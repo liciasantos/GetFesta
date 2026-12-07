@@ -52,7 +52,8 @@ export default function Hero({ banners }: { banners: HeroBanner[] }) {
         ))
       ) : (
         <div className="absolute inset-0">
-          <BgImage src="/banner_wow-personagens.webp" className="object-cover" priority sizes="100vw" />
+          <BgImage src="/hero-festa-mobile.webp" className="object-cover sm:hidden" priority sizes="100vw" />
+          <BgImage src="/hero-festa.webp" className="hidden object-cover sm:block" priority sizes="100vw" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/5 to-transparent" />
         </div>

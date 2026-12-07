@@ -3,8 +3,12 @@
 //   aparelho; sem conexão, mostra /offline.
 // - Arquivos estáticos versionados (_next/static, ícones): guardados e
 //   servidos do aparelho - a URL muda quando o conteúdo muda.
+// - Fotos do site (banner, capas do blog, imagens otimizadas): guardadas no
+//   aparelho (até 80) e servidas na hora; a próxima visita já abre mais leve.
 // - Notificações push: mostra e, ao tocar, abre a página certa.
-const CACHE = "getfesta-v2";
+const CACHE = "getfesta-v3";
+const CACHE_IMG = "getfesta-img-v1";
+const MAX_IMG = 80;
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
@@ -20,7 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE_IMG).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -38,6 +42,28 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
         const response = await fetch(request);
         if (response.ok) cache.put(request, response.clone());
+        return response;
+      })
+    );
+    return;
+  }
+
+  const ehFotoEstatica =
+    url.pathname === "/_next/image" ||
+    url.pathname.startsWith("/blog/") && /\.(webp|jpg|png)$/.test(url.pathname) ||
+    /^\/(hero-festa|hero-festa-mobile|banner_calculadora)\.webp$/.test(url.pathname);
+  if (ehFotoEstatica) {
+    event.respondWith(
+      caches.open(CACHE_IMG).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) {
+          cache.put(request, response.clone());
+          cache.keys().then((chaves) => {
+            if (chaves.length > MAX_IMG) cache.delete(chaves[0]);
+          });
+        }
         return response;
       })
     );

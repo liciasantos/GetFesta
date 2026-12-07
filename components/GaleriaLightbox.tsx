@@ -32,7 +32,7 @@ export default function GaleriaLightbox({ fotos }: { fotos: { id: string; url: s
             aria-label={`Ver foto ${i + 1} em tamanho maior`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={f.url} alt={`Foto ${i + 1}`} className="h-[120px] w-full object-cover" />
+            <img loading="lazy" decoding="async" src={f.url} alt={`Foto ${i + 1}`} className="h-[120px] w-full object-cover" />
           </button>
         ))}
       </div>

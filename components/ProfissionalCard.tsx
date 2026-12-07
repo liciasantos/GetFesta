@@ -11,7 +11,7 @@ export default function ProfissionalCard({ p }: { p: ProfissionalBusca }) {
     >
       {p.foto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={p.foto} alt={p.nome} className="aspect-square w-full object-cover" />
+        <img loading="lazy" decoding="async" src={p.foto} alt={p.nome} className="aspect-square w-full object-cover" />
       ) : (
         <PlaceholderImg className="aspect-square w-full" />
       )}

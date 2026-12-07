@@ -76,7 +76,7 @@ export default async function ClientesPage() {
           flores). Diferente do overlay escuro de app/quem-somos/page.tsx,
           que existe pra texto branco. */}
       <section className="relative overflow-hidden border-b border-border">
-        <BgImage src="/banner_calculadora.png" className="object-cover" priority sizes="100vw" />
+        <BgImage src="/banner_calculadora.webp" className="object-cover" priority sizes="100vw" />
         <div className="absolute inset-0 bg-white/60" />
 
         <div className="relative mx-auto max-w-4xl px-6 pt-20 pb-16 text-center sm:pt-28 sm:pb-24">

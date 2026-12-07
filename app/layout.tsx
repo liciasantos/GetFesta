@@ -11,6 +11,8 @@ import ClarityScript from "@/components/ClarityScript";
 import GoogleTagManagerScript, { GoogleTagManagerNoScript } from "@/components/GoogleTagManager";
 import MobileAccountNav from "@/components/MobileAccountNav";
 import PwaServiceWorker from "@/components/PwaServiceWorker";
+import PedirNotificacoes from "@/components/app/PedirNotificacoes";
+import { vapidPublicKey } from "@/lib/push";
 import { SCRIPT_CAPTURA_INSTALACAO } from "@/lib/pwa";
 import { getSession } from "@/lib/auth";
 import { getVagasBadgeCount } from "@/lib/data/vagas";
@@ -98,6 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteFooter />
         <CookieConsent />
         <PwaServiceWorker />
+        <PedirNotificacoes chavePublica={vapidPublicKey()} logado={!!session} />
       </body>
     </html>
   );

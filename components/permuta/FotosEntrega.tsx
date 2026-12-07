@@ -85,7 +85,7 @@ export default function FotosEntrega({
           {fotos.map((f) => (
             <div key={f.id} className="flex flex-col gap-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={f.url} alt="Foto do evento" className="aspect-square w-full rounded-md object-cover" />
+              <img loading="lazy" decoding="async" src={f.url} alt="Foto do evento" className="aspect-square w-full rounded-md object-cover" />
               {modo === "enviar" ? (
                 <div className="flex flex-col gap-0.5 text-[11px]">
                   <span className={f.autorizada_portfolio ? "text-ok" : "text-muted"}>
