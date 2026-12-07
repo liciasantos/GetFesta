@@ -30,6 +30,12 @@ const ITENS: Array<{ href: string; label: string; icon: string; match: (p: strin
     icon: `<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>`,
   },
   {
+    href: "/painel/contratos",
+    label: "Contratos",
+    match: (p) => p.startsWith("/painel/contratos"),
+    icon: `<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>`,
+  },
+  {
     href: "/painel/anuncios",
     label: "Meus anúncios",
     match: (p) => p.startsWith("/painel/anuncios"),

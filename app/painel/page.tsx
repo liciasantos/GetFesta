@@ -174,6 +174,18 @@ export default async function PainelPage() {
           <PermutaResumoCard resumo={resumoPermuta} />
         </div>
 
+        {/* atalho dos contratos (no desktop está na barra lateral) */}
+        <Link
+          href="/painel/contratos"
+          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 lg:hidden"
+        >
+          <span>
+            <span className="block text-[14px] font-extrabold">Contratos</span>
+            <span className="block text-[12.5px] text-muted">Monte contratos com a sua logo e envie ao cliente.</span>
+          </span>
+          <span aria-hidden className="text-accent-dark">→</span>
+        </Link>
+
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <Kpi value={kpis.visualizacoes} variacaoPct={kpis.visualizacoesVariacaoPct} label="Visualizações do perfil" />
           <Kpi value={kpis.cliquesWhatsapp} variacaoPct={kpis.cliquesWhatsappVariacaoPct} label="Cliques no WhatsApp" />
