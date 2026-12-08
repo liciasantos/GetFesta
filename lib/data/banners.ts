@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { buildWhatsAppLink } from "@/lib/whatsapp";
 
 export type BannerCategoria = {
   id: string;
@@ -70,13 +71,42 @@ export async function listHeroBannersAtivos(regiaoVisitante?: string | null): Pr
       `SELECT ${HERO_BANNER_CAMPOS} FROM banners_hero WHERE ativo = true AND regiao_alvo = $1 ORDER BY ordem ASC, id ASC`,
       [regiaoVisitante]
     );
-    if (doEstado.length > 0) return doEstado;
+    if (doEstado.length > 0) return comWhatsappDoAnunciante(doEstado);
   }
-  return query<HeroBanner>(
+  const padrao = await query<HeroBanner>(
     `SELECT ${HERO_BANNER_CAMPOS} FROM banners_hero
      WHERE ativo = true AND (regiao_alvo = 'RJ' OR regiao_alvo IS NULL)
      ORDER BY ordem ASC, id ASC`
   );
+  return comWhatsappDoAnunciante(padrao);
+}
+
+/** Banner com empresa anunciante (espaço pago) leva o cliente direto pro
+ * WhatsApp dela: o botão principal vira "Chamar no WhatsApp" com o telefone
+ * cadastrado no perfil, e o perfil da empresa passa pro 2º botão (se o admin
+ * não definiu outro). Banner institucional (sem empresa) fica como o admin
+ * configurou. Empresa sem telefone cadastrado também fica como configurado. */
+async function comWhatsappDoAnunciante(banners: HeroBanner[]): Promise<HeroBanner[]> {
+  const ids = [...new Set(banners.map((b) => b.empresa_id).filter((id): id is string => !!id))];
+  if (ids.length === 0) return banners;
+  const empresas = await query<{ usuario_id: string; slug: string; nome_fantasia: string; telefone_contato: string | null }>(
+    `SELECT usuario_id, slug, nome_fantasia, telefone_contato FROM empresas WHERE usuario_id = ANY($1::uuid[])`,
+    [ids]
+  );
+  const porId = new Map(empresas.map((e) => [e.usuario_id, e]));
+  return banners.map((b) => {
+    const e = b.empresa_id ? porId.get(b.empresa_id) : undefined;
+    if (!e || !e.telefone_contato) return b;
+    const wa = buildWhatsAppLink(e.telefone_contato, `Olá! Vi o anúncio da ${e.nome_fantasia} na GetFesta e gostaria de um orçamento.`);
+    const jaTemSegundo = !!(b.botao2_label && b.botao2_url);
+    return {
+      ...b,
+      botao_label: "Chamar no WhatsApp",
+      botao_url: wa,
+      botao2_label: jaTemSegundo ? b.botao2_label : "Ver perfil",
+      botao2_url: jaTemSegundo ? b.botao2_url : `/empresa/${e.slug}`,
+    };
+  });
 }
 
 /** Registra 1 visualização por empresa que tem um banner_categoria (Destaques

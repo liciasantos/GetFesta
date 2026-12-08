@@ -26,7 +26,9 @@ export default function HeroBannerForm({
     const empresa = empresas.find((e) => e.usuario_id === empresaId);
     if (!empresa) return;
     if (tituloRef.current && !tituloRef.current.value) tituloRef.current.value = empresa.nome_fantasia;
-    if (botaoLabelRef.current && !botaoLabelRef.current.value) botaoLabelRef.current.value = "Ver perfil";
+    // anunciante pago: o site troca o botão pelo WhatsApp da empresa sozinho
+    // (ver comWhatsappDoAnunciante em lib/data/banners.ts); aqui fica só o perfil.
+    if (botaoLabelRef.current && !botaoLabelRef.current.value) botaoLabelRef.current.value = "Chamar no WhatsApp";
     if (botaoUrlRef.current) botaoUrlRef.current.value = `/empresa/${empresa.slug}`;
   }
 
@@ -68,7 +70,8 @@ export default function HeroBannerForm({
           ))}
         </select>
         <p className="mt-1 text-[10.5px] text-muted-2">
-          Se marcar uma empresa aqui, ela passa a ver visualizações e cliques desse banner no painel dela. Deixe em
+          Se marcar uma empresa aqui, o botão principal do banner vira &quot;Chamar no WhatsApp&quot; (telefone do perfil da
+          empresa) e o perfil dela vai pro 2º botão. Ela também vê visualizações e cliques no painel. Deixe em
           branco pra banners institucionais (sem dono).
         </p>
       </Field>

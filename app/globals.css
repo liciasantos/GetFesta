@@ -227,3 +227,44 @@ h1, h2, h3, h4 {
     transform: none;
   }
 }
+
+/* Hero cinematográfico da home (components/home/HeroCinema.tsx): textos
+   entram em sequência e a foto faz um zoom bem lento. Só transform/opacity;
+   com "reduzir movimento" nada se mexe. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-in {
+    animation: hero-entra 700ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 100ms);
+  }
+  .hero-zoom {
+    animation: hero-zoom 28s ease-in-out infinite alternate;
+  }
+}
+@keyframes hero-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* Cartões de categoria com foto (home): a foto cresce de leve ao passar o mouse */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tile-foto img {
+    transition: transform 500ms var(--ease-out);
+  }
+  .tile-foto:hover img {
+    transform: scale(1.06);
+  }
+}

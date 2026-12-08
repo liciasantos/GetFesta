@@ -26,6 +26,8 @@ import { hexToRgba } from "@/lib/color";
 import { PLANOS_BENEFICIOS, formatPrecoPlano } from "@/lib/planos-beneficios";
 import { Badge, PlaceholderImg, buttonClass } from "@/components/ui";
 import Hero from "@/components/HeroBannerCarousel";
+import HeroCinema from "@/components/home/HeroCinema";
+import Image from "next/image";
 import BgImage from "@/components/BgImage";
 import MiniPedidoForm from "@/components/MiniPedidoForm";
 import PedidosCarousel from "@/components/PedidosCarousel";
@@ -39,6 +41,9 @@ import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 
 export const dynamic = "force-dynamic";
+
+// categorias que têm cartão com foto na home; as outras viram chips logo abaixo
+const CATEGORIAS_COM_FOTO = ["buffet", "decoracao", "animacao", "decoracao_pegue_monte", "assessoria_cerimonial"];
 
 export default async function HomePage() {
   // geolocalizacao por IP, injetada automaticamente pela Vercel em producao
@@ -74,8 +79,8 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* HERO — banner full-bleed principal, 100% administrado (ver /admin/hero) */}
-      <Hero banners={heroBanners} />
+      {/* HERO — slide da marca + anúncios pagos (administrados em /admin/hero) */}
+      <Hero banners={heroBanners} marca={<HeroCinema />} />
 
       {/* BOX "SEM CUSTO PRA QUEM CONTRATA" — sobrepõe a base do banner, como um
           card flutuante (negative margin puxa pra cima do hero). O seletor de
@@ -83,7 +88,7 @@ export default async function HomePage() {
           aparecer logo no inicio sem quebrar o efeito de sobreposicao com o
           Hero (que depende de nao ter nada entre os dois na DOM). */}
       <section className="relative z-10 px-6">
-        <div className="mx-auto -mt-[46px] max-w-6xl rounded-2xl border border-border bg-surface p-6 shadow-card-hover sm:-mt-16 sm:p-8">
+        <div className="mx-auto -mt-20 max-w-6xl rounded-2xl border border-border bg-surface p-6 shadow-card-hover sm:-mt-28 sm:p-8">
           <div className="border-b border-border pb-6">
             <span className="section-kicker">Comece por aqui</span>
             <h2 className="mt-2 text-xl font-extrabold sm:text-2xl">Qual é a sua jornada na GetFesta?</h2>
@@ -115,13 +120,60 @@ export default async function HomePage() {
           >
             <div className="lg:max-w-[280px] lg:shrink-0">
               <span className="section-kicker">Sem custo pra quem contrata</span>
-              <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-4xl">
-                Encontre quem faz <span className="text-accent">sua festa acontecer</span>.
-              </h1>
+              <h2 className="mt-2 font-display text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-4xl">
+                Conte o que você <span className="text-accent">precisa</span>.
+              </h2>
             </div>
             <div className="lg:flex-1">
               <MiniPedidoForm cidades={cidades} estadoPreferido={regiaoEscolhida} />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIAS COM FOTO */}
+      <section className="reveal px-6 pt-14 sm:pt-16">
+        <div className="mx-auto max-w-6xl">
+          <span className="section-kicker">Pelo que você procura</span>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-2xl font-extrabold sm:text-[26px]">Tudo pra sua festa em um só lugar</h2>
+            <Link href="/busca" className="text-[13px] font-bold text-accent-dark hover:underline">
+              Ver todas →
+            </Link>
+          </div>
+          <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
+            {[
+              { nome: "Buffet", href: "/busca?categoria=buffet", img: "buffet" },
+              { nome: "Decoração", href: "/busca?categoria=decoracao", img: "decoracao" },
+              { nome: "Animação", href: "/busca?categoria=animacao", img: "animacao" },
+              { nome: "Pegue e monte", href: "/busca?categoria=decoracao_pegue_monte", img: "locacao" },
+              { nome: "Cerimonial", href: "/busca?categoria=assessoria_cerimonial", img: "casamento" },
+              { nome: "Ver todas", href: "/busca", img: "geral" },
+            ].map((c) => (
+              <Link
+                key={c.nome}
+                href={c.href}
+                className="tile-foto group relative aspect-[4/5] overflow-hidden rounded-2xl bg-text shadow-card"
+              >
+                <Image src={`/temas/${c.img}.webp`} alt="" fill sizes="(min-width:1024px) 16vw, (min-width:768px) 33vw, 50vw" className="object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-3.5 text-[14px] font-extrabold text-white sm:p-4">{c.nome}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[12px] font-bold uppercase tracking-wide text-muted-2">Mais categorias</span>
+            {categorias
+              .filter((c) => !CATEGORIAS_COM_FOTO.includes(c.slug))
+              .map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/busca?categoria=${cat.slug}`}
+                  className="rounded-full border border-border-strong bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors hover:border-accent hover:text-accent-dark"
+                >
+                  {cat.nome}
+                </Link>
+              ))}
           </div>
         </div>
       </section>
@@ -140,13 +192,6 @@ export default async function HomePage() {
               Ver mais pedidos
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* APP — instalar no celular + notificações (some dentro do app instalado) */}
-      <section className="reveal px-6 pt-12 sm:pt-14 [@media(display-mode:standalone)]:hidden">
-        <div className="mx-auto max-w-6xl">
-          <AppBanner />
         </div>
       </section>
 
@@ -236,34 +281,10 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* CATEGORIAS — fundo escuro (#1f2933), texto claro automaticamente */}
-      <section className="reveal border-b border-border bg-[#1f2933] px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl">
-          <span className="section-kicker">{banners.length > 0 ? "04" : "03"} — Categorias</span>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-2xl font-extrabold text-white sm:text-[26px]">O que você está procurando?</h2>
-            <Link href="/busca" className="text-[13px] font-bold text-white/80 hover:text-white hover:underline">
-              Ver todas →
-            </Link>
-          </div>
-          <div className="mt-9 flex flex-wrap gap-2.5">
-            {categorias.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/busca?categoria=${cat.slug}`}
-                className="rounded-lg border-2 border-white/60 px-4 py-2.5 text-[12.5px] font-bold text-white transition-colors hover:bg-white hover:text-[#1f2933]"
-              >
-                {cat.nome}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* EMPRESAS EM DESTAQUE */}
       <section className="reveal border-b border-border px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <span className="section-kicker">{banners.length > 0 ? "05" : "04"} — Fornecedores</span>
+          <span className="section-kicker">{banners.length > 0 ? "04" : "03"} — Fornecedores</span>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-2xl font-extrabold sm:text-[26px]">Empresas em destaque na sua região</h2>
             <Link href="/busca" className="text-[13px] font-bold text-accent-dark hover:underline">
@@ -310,10 +331,17 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* APP — instalar no celular + notificações (some dentro do app instalado) */}
+      <section className="reveal border-b border-border px-6 py-12 sm:py-14 [@media(display-mode:standalone)]:hidden">
+        <div className="mx-auto max-w-6xl">
+          <AppBanner />
+        </div>
+      </section>
+
       {/* PLANOS PARA FORNECEDORES */}
       <section className="reveal border-b border-border bg-surface-alt/60 px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <span className="section-kicker">{banners.length > 0 ? "06" : "05"} — Planos para fornecedores</span>
+          <span className="section-kicker">{banners.length > 0 ? "05" : "04"} — Planos para fornecedores</span>
           <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Comece grátis, cresça no seu ritmo</h2>
           <p className="mt-1.5 max-w-lg text-[13.5px] text-muted">
             Sem contrato de fidelidade — mude de plano quando quiser, direto no seu painel.
@@ -384,7 +412,7 @@ export default async function HomePage() {
           organizados aqui de um jeito mais visual/facil de escanear). */}
       <section className="reveal border-b border-border px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-6xl text-center">
-          <span className="section-kicker justify-center">{banners.length > 0 ? "07" : "06"} — Precisa de ajuda?</span>
+          <span className="section-kicker justify-center">{banners.length > 0 ? "06" : "05"} — Precisa de ajuda?</span>
           <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Encontre o caminho certo pra você</h2>
 
           <div className="mt-9 grid grid-cols-1 gap-5 text-left sm:grid-cols-3">
