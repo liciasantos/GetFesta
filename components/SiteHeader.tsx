@@ -4,7 +4,6 @@ import { logoutAction } from "@/lib/actions/auth";
 import { buttonClass } from "@/components/ui";
 import Logo from "@/components/Logo";
 import MobileNav from "@/components/MobileNav";
-import AccessMenu from "@/components/AccessMenu";
 import AtendeMenu from "@/components/AtendeMenu";
 import UtilityBar from "@/components/UtilityBar";
 import FeedbackLink from "@/components/feedback/FeedbackLink";
@@ -120,26 +119,50 @@ export default async function SiteHeader() {
             </span>
           </Link>
           <AtendeMenu />
-          <div className="border-l border-border pl-4 lg:pl-6">
+          <div className="flex items-center gap-2 border-l border-border pl-4 lg:gap-3 lg:pl-6">
+            {!session && (
+              <>
+                <Link href="/entrar" className="rounded-lg px-2 py-1.5 text-[13px] font-extrabold text-text hover:bg-surface-alt">
+                  Entrar
+                </Link>
+                <Link href="/cadastro" className={`${buttonClass("ghost", "sm")} max-lg:hidden`}>
+                  Cadastre-se
+                </Link>
+              </>
+            )}
             <Link href="/publicar-pedido" className={buttonClass("primary", "sm")}>
               Publicar pedido
             </Link>
           </div>
         </nav>
 
+        <div className="flex items-center gap-2 md:hidden">
+          {!session && (
+            <Link href="/entrar" className="rounded-lg border border-accent-soft-2 bg-accent-soft px-3 py-1.5 text-[13px] font-extrabold text-accent-dark">
+              Entrar
+            </Link>
+          )}
         <MobileNav>
           <div className="flex flex-col gap-3.5 text-[14px] font-semibold text-muted">{navLinksMobile}</div>
           {session ? (
             <div className="flex flex-wrap items-center gap-2.5 border-t border-border pt-4">{loggedInLinksMobile}</div>
           ) : (
             <div className="flex flex-col gap-3 border-t border-border pt-4">
-              <AccessMenu inline />
-              <Link href="/publicar-pedido" className={`${buttonClass("primary", "sm")} w-fit`}>
+              <div className="grid grid-cols-2 gap-2">
+                <Link href="/entrar" className={`${buttonClass("secondary", "sm")} justify-center`}>
+                  Entrar
+                </Link>
+                <Link href="/cadastro" className={`${buttonClass("ghost", "sm")} justify-center`}>
+                  Cadastre-se
+                </Link>
+              </div>
+              <Link href="/publicar-pedido" className={`${buttonClass("primary", "sm")} justify-center`}>
                 Publicar pedido
               </Link>
             </div>
           )}
         </MobileNav>
+        </div>
       </div>
     </header>
   );

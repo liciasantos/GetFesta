@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildGoogleAuthUrl, getAppUrl, type GoogleTipo } from "@/lib/google-oauth";
 
-const TIPOS_PERMITIDOS: GoogleTipo[] = ["cliente", "profissional"];
+const TIPOS_PERMITIDOS: GoogleTipo[] = ["cliente", "profissional", "entrar"];
 
 export async function GET(request: NextRequest) {
   const tipo = request.nextUrl.searchParams.get("tipo");

@@ -5,7 +5,7 @@ import { createSession } from "@/lib/auth";
 import { getAppUrl, trocarCodePorPerfilGoogle, type GoogleTipo } from "@/lib/google-oauth";
 import { gerarSlugUnicoProfissional } from "@/lib/slug";
 
-const TIPOS_PERMITIDOS: GoogleTipo[] = ["cliente", "profissional"];
+const TIPOS_PERMITIDOS: GoogleTipo[] = ["cliente", "profissional", "entrar"];
 
 export async function GET(request: NextRequest) {
   const appUrl = getAppUrl();
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (!code || !TIPOS_PERMITIDOS.includes(state as GoogleTipo)) {
     return NextResponse.redirect(`${appUrl}/entrar?googleErro=1`);
   }
-  const tipoNovaConta = state as GoogleTipo;
+  const modo = state as GoogleTipo;
 
   const perfil = await trocarCodePorPerfilGoogle(code);
   if (!perfil || !perfil.emailVerificado) {
@@ -31,6 +31,13 @@ export async function GET(request: NextRequest) {
     await createSession({ usuarioId: existente.id, tipo: existente.tipo });
     return NextResponse.redirect(`${appUrl}${destinoPorTipo(existente.tipo)}`);
   }
+
+  // Veio do "Entrar com Google" e nao existe conta: manda escolher como se cadastrar
+  // (nao criamos conta sem saber se e cliente, empresa ou profissional).
+  if (modo === "entrar") {
+    return NextResponse.redirect(`${appUrl}/cadastro?semConta=1`);
+  }
+  const tipoNovaConta: "cliente" | "profissional" = modo;
 
   // Conta nova - email ja vem verificado pelo proprio Google.
   const usuario = await queryOne<{ id: string }>(

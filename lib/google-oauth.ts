@@ -2,7 +2,13 @@ const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
 
-export type GoogleTipo = "cliente" | "profissional";
+/** "entrar" = só login de conta que já existe (sem criar conta nova). */
+export type GoogleTipo = "cliente" | "profissional" | "entrar";
+
+/** O botão do Google só aparece quando as credenciais estão configuradas no servidor. */
+export function googleConfigurado(): boolean {
+  return !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET;
+}
 
 export function getAppUrl(): string {
   return process.env.APP_URL ?? "http://localhost:3100";

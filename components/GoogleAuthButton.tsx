@@ -1,4 +1,8 @@
-export default function GoogleAuthButton({ tipo, label }: { tipo: "cliente" | "profissional"; label: string }) {
+import { googleConfigurado, type GoogleTipo } from "@/lib/google-oauth";
+
+export default function GoogleAuthButton({ tipo, label }: { tipo: GoogleTipo; label: string }) {
+  // sem credenciais o botão só levaria a um erro: melhor não mostrar
+  if (!googleConfigurado()) return null;
   return (
     <>
       <div className="my-4 flex items-center gap-3">

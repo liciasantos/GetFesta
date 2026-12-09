@@ -3,7 +3,6 @@ import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions/auth";
 import { getRegiaoAtual } from "@/lib/actions/regiao";
 import RegionPicker from "@/components/RegionPicker";
-import AccessMenu from "@/components/AccessMenu";
 import FeedbackLink from "@/components/feedback/FeedbackLink";
 
 /** Faixa fina acima do cabeçalho principal, só desktop (mobile continua com
@@ -67,7 +66,6 @@ export default async function UtilityBar() {
               </form>
             </>
           )}
-          {!session && <AccessMenu />}
         </div>
       </div>
     </div>
