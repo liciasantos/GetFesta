@@ -42,6 +42,7 @@ import { TAB_IDS, type Tab } from "@/lib/profissional-tabs";
 import PerfilProfissionalMobileHeader from "@/components/PerfilProfissionalMobileHeader";
 import ProfissionalPainelSidebar from "@/components/painel/ProfissionalPainelSidebar";
 import Link from "next/link";
+import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
 
 export const dynamic = "force-dynamic";
 const VAGAS_CONCLUIDAS_RESUMO = 5;
@@ -266,6 +267,9 @@ export default async function PerfilProfissionalPage({
       </ForaDasAbas>
 
       <TabSection tab="inicio">
+        <div className="mt-5">
+          <PremioMoedasCard usuarioId={session.usuarioId} />
+        </div>
         <InicioProfissional
           nome={perfil.nome}
           funcoes={perfil.categorias.map((c) => c.nome)}

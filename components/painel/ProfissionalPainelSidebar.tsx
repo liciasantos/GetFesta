@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useProfissionalTab } from "@/components/ProfissionalTabs";
 import { TABS } from "@/lib/profissional-tabs";
 import NavBadge from "@/components/NavBadge";
@@ -45,6 +46,13 @@ export default function ProfissionalPainelSidebar() {
           </button>
         );
       })}
+      <Link
+        href="/moedas"
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13.5px] font-bold text-muted transition-colors hover:bg-surface-alt hover:text-text"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px] shrink-0" dangerouslySetInnerHTML={{ __html: `<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/>` }} />
+        Guilda e moedas
+      </Link>
     </nav>
   );
 }

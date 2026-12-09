@@ -1,6 +1,18 @@
 "use client";
 
 import { buttonClass } from "@/components/ui";
+import { registrarCompartilhamentoVaga } from "@/lib/actions/moedas";
+import { toast } from "@/lib/toast";
+
+/** Moeda por compartilhar (só quem participa ganha; o servidor aplica os limites). */
+async function contarMoeda(vagaId: string) {
+  try {
+    const { ganhou } = await registrarCompartilhamentoVaga(vagaId);
+    if (ganhou > 0) toast(`+${ganhou} moeda GetFesta por divulgar!`);
+  } catch {
+    // sem moeda não atrapalha o compartilhamento
+  }
+}
 
 export default function CompartilharVagaButton({
   vagaId,
@@ -18,6 +30,7 @@ export default function CompartilharVagaButton({
     if (navigator.share) {
       try {
         await navigator.share({ text: texto, url });
+        void contarMoeda(vagaId);
         return;
       } catch {
         // usuário cancelou o compartilhamento nativo - não faz nada
@@ -29,6 +42,7 @@ export default function CompartilharVagaButton({
     // abre direto o WhatsApp com a mensagem pronta (wa.me sem número deixa
     // a pessoa escolher com quem falar, ver https://faq.whatsapp.com).
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    void contarMoeda(vagaId);
   }
 
   return (

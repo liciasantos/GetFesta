@@ -11,6 +11,8 @@ const COLUNAS = [
       { label: "Produtos para sua festa", href: "/produtos" },
       { label: "Blog: dicas de festa", href: "/blog" },
       { label: "Buscar fornecedores", href: "/busca" },
+      { label: "Ranking dos fornecedores", href: "/ranking" },
+      { label: "Guilda GetFesta", href: "/moedas/duvidas" },
       { label: "Publicar pedido", href: "/publicar-pedido" },
     ],
   },

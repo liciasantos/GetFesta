@@ -15,6 +15,9 @@ import {
   type AtividadeRecente,
 } from "@/lib/data/painel";
 import { getPainelHeaderInfo } from "@/lib/data/empresas";
+import { getPosicaoEmpresa } from "@/lib/data/ranking";
+import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
+import ContratosDestaque from "@/components/painel/ContratosDestaque";
 import { listPedidosCompativeis } from "@/lib/data/pedidos";
 import { getConfiguracoesSite, CONFIG_CONTATO_WHATSAPP } from "@/lib/data/config";
 import { Badge, buttonClass } from "@/components/ui";
@@ -42,7 +45,7 @@ export default async function PainelPage() {
   const session = await getSession();
   if (!session || session.tipo !== "empresa") redirect("/entrar");
 
-  const [kpis, assinatura, vinculos, header, leads, planos, periodos, config, atividades, resumoPermuta] = await Promise.all([
+  const [kpis, assinatura, vinculos, header, leads, planos, periodos, config, atividades, resumoPermuta, posicaoRanking] = await Promise.all([
     getPainelKpis(session.usuarioId),
     getAssinaturaAtiva(session.usuarioId),
     listVinculos(session.usuarioId),
@@ -51,8 +54,9 @@ export default async function PainelPage() {
     listPlanosEmpresa(),
     listPeriodosEmpresa(),
     getConfiguracoesSite(),
-    getAtividadesRecentes(session.usuarioId, 8),
+    getAtividadesRecentes(session.usuarioId, 5),
     getResumoPermutaPainel(session.usuarioId),
+    getPosicaoEmpresa(session.usuarioId),
   ]);
   const nomeFantasia = header?.nomeFantasia ?? null;
   const slug = header?.slug ?? null;
@@ -113,6 +117,8 @@ export default async function PainelPage() {
             estão na sidebar/coluna direita) */}
         <h1 className="mb-4 hidden text-xl font-extrabold lg:block">{nomeFantasia ?? "Seu painel"}</h1>
 
+        <PremioMoedasCard usuarioId={session.usuarioId} />
+
         {assinatura && (
           <>
             {/* mobile: fundo chapado (sem degradê) + botões sólidos laranja */}
@@ -121,23 +127,25 @@ export default async function PainelPage() {
                 Plano atual: <b className="text-[13.5px]">{assinatura.plano_nome}</b>{" "}
                 <Badge tone={assinatura.status === "ativa" ? "ok" : "warn"}>{assinatura.status}</Badge>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <a
                   href={buildAnunciarBannerMailto(nomeFantasia ?? "minha empresa", session.usuarioId)}
-                  className={`${buttonClass("primary")} w-full text-center`}
+                  className={`${buttonClass("ghost", "sm")} min-w-0 flex-1 bg-surface text-center`}
                 >
-                  <Icon name="megaphone" className="h-4 w-4" /> Anunciar no banner principal
+                  <Icon name="megaphone" className="h-4 w-4" /> Anunciar no banner
                 </a>
-                <Suspense fallback={<button className={`${buttonClass("primary")} w-full`}>Alterar Plano</button>}>
-                  <PlanoSelector
-                    planos={planos}
-                    planoAtualId={assinatura.plano_id}
-                    periodos={periodos}
-                    whatsapp={config[CONFIG_CONTATO_WHATSAPP]}
-                    nomeFantasia={nomeFantasia ?? "minha empresa"}
-                    triggerVariant="primary"
-                  />
-                </Suspense>
+                <div className="min-w-0 flex-1 [&>div]:w-full [&>div>button]:w-full">
+                  <Suspense fallback={<button className={`${buttonClass("primary", "sm")} w-full`}>Alterar plano</button>}>
+                    <PlanoSelector
+                      planos={planos}
+                      planoAtualId={assinatura.plano_id}
+                      periodos={periodos}
+                      whatsapp={config[CONFIG_CONTATO_WHATSAPP]}
+                      nomeFantasia={nomeFantasia ?? "minha empresa"}
+                      triggerVariant="primary"
+                    />
+                  </Suspense>
+                </div>
               </div>
             </div>
 
@@ -151,17 +159,18 @@ export default async function PainelPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={buildAnunciarBannerMailto(nomeFantasia ?? "minha empresa", session.usuarioId)}
-                  className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-[12.5px] font-bold hover:bg-surface-alt"
+                  className={`${buttonClass("ghost", "sm")} bg-surface`}
                 >
                   <Icon name="megaphone" className="h-4 w-4" /> Anunciar no banner principal
                 </a>
-                <Suspense fallback={<button className={buttonClass("secondary", "sm")}>Alterar plano</button>}>
+                <Suspense fallback={<button className={buttonClass("primary", "sm")}>Alterar plano</button>}>
                   <PlanoSelector
                     planos={planos}
                     planoAtualId={assinatura.plano_id}
                     periodos={periodos}
                     whatsapp={config[CONFIG_CONTATO_WHATSAPP]}
                     nomeFantasia={nomeFantasia ?? "minha empresa"}
+                    triggerVariant="primary"
                   />
                 </Suspense>
               </div>
@@ -169,20 +178,40 @@ export default async function PainelPage() {
           </>
         )}
 
+        {/* novidade: contratos, antes da permuta (no desktop fica na coluna direita) */}
+        <ContratosDestaque className="mb-5 lg:hidden" />
+
         {/* card da permuta no mobile/tablet - no desktop ele fica na coluna direita */}
         <div className="mb-5 lg:hidden">
           <PermutaResumoCard resumo={resumoPermuta} />
         </div>
 
-        {/* atalho dos contratos (no desktop está na barra lateral) */}
+        {/* posição no ranking de reputação (ver /ranking) */}
         <Link
-          href="/painel/contratos"
-          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 lg:hidden"
+          href="/ranking"
+          className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-surface p-4 hover:border-accent-soft-2"
         >
-          <span>
-            <span className="block text-[14px] font-extrabold">Contratos</span>
-            <span className="block text-[12.5px] text-muted">Monte contratos com a sua logo e envie ao cliente.</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent-dark">
+            <Icon name="trophy" className="h-6 w-6" />
           </span>
+          {posicaoRanking ? (
+            <span className="min-w-0 flex-1 basis-56">
+              <span className="block text-[14px] font-extrabold">
+                {posicaoRanking.brasil}º no Brasil
+                {posicaoRanking.estado ? ` · ${posicaoRanking.estado.posicao}º em ${posicaoRanking.estado.sigla}` : ""}
+              </span>
+              <span className="block text-[12.5px] text-muted">
+                {posicaoRanking.pontuacao?.total.toFixed(1)} pontos: avaliações, pontualidade e presença. Ver ranking completo.
+              </span>
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 basis-56">
+              <span className="block text-[14px] font-extrabold">Ranking GetFesta</span>
+              <span className="block text-[12.5px] text-muted">
+                Sua empresa entra no ranking com a primeira avaliação ou resposta a um pedido.
+              </span>
+            </span>
+          )}
           <span aria-hidden className="text-accent-dark">→</span>
         </Link>
 
@@ -248,35 +277,33 @@ export default async function PainelPage() {
               <span className="text-[15px] font-extrabold">{assinatura.plano_nome}</span>
               <Badge tone={assinatura.status === "ativa" ? "ok" : "warn"}>{assinatura.status}</Badge>
             </div>
-            <div className="mt-3">
-              <Suspense fallback={<button className={`${buttonClass("primary", "sm")} w-full`}>Alterar plano</button>}>
-                <PlanoSelector
-                  planos={planos}
-                  planoAtualId={assinatura.plano_id}
-                  periodos={periodos}
-                  whatsapp={config[CONFIG_CONTATO_WHATSAPP]}
-                  nomeFantasia={nomeFantasia ?? "minha empresa"}
-                  triggerVariant="primary"
-                />
-              </Suspense>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a
+                href={buildAnunciarBannerMailto(nomeFantasia ?? "minha empresa", session.usuarioId)}
+                className={`${buttonClass("ghost", "sm")} min-w-0 flex-1 text-center`}
+              >
+                <Icon name="megaphone" className="h-4 w-4" /> Anunciar
+              </a>
+              <div className="min-w-0 flex-1 [&>div]:w-full [&>div>button]:w-full">
+                <Suspense fallback={<button className={`${buttonClass("primary", "sm")} w-full`}>Alterar plano</button>}>
+                  <PlanoSelector
+                    planos={planos}
+                    planoAtualId={assinatura.plano_id}
+                    periodos={periodos}
+                    whatsapp={config[CONFIG_CONTATO_WHATSAPP]}
+                    nomeFantasia={nomeFantasia ?? "minha empresa"}
+                    triggerVariant="primary"
+                  />
+                </Suspense>
+              </div>
             </div>
+            <p className="mt-2 text-[11px] text-muted-2">Anunciar coloca sua empresa no banner principal da home.</p>
           </div>
         )}
 
-        <PermutaResumoCard resumo={resumoPermuta} />
+        <ContratosDestaque />
 
-        <div className="rounded-xl border border-accent bg-accent-soft p-4">
-          <p className="text-[13px] font-bold text-accent-dark"><Icon name="megaphone" className="mr-1 h-4 w-4" />Destaque seu perfil</p>
-          <p className="mt-1 text-[12px] text-accent-dark">
-            Apareça no banner principal da home e conquiste mais clientes.
-          </p>
-          <a
-            href={buildAnunciarBannerMailto(nomeFantasia ?? "minha empresa", session.usuarioId)}
-            className={`${buttonClass("primary", "sm")} mt-3 w-full`}
-          >
-            Quero anunciar
-          </a>
-        </div>
+        <PermutaResumoCard resumo={resumoPermuta} />
 
         <WhatsAppAtalho
           usuarioId={session.usuarioId}

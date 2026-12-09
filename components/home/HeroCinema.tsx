@@ -10,9 +10,11 @@ const CONFIANCA = ["Sem custo pra quem contrata", "Contato direto no WhatsApp", 
 export default function HeroCinema() {
   return (
     <>
-      <div className="hero-zoom absolute inset-0">
-        <BgImage src="/hero-festa-mobile.webp" className="object-cover object-[35%_center] sm:hidden" priority sizes="100vw" />
-        <BgImage src="/hero-festa.webp" className="hidden object-cover sm:block" priority sizes="100vw" />
+      <div className="parallax-topo absolute inset-x-0 bottom-0 -top-[12%]">
+        <div className="hero-zoom absolute inset-0">
+          <BgImage src="/hero-festa-mobile.webp" className="object-cover object-[35%_center] sm:hidden" priority sizes="100vw" />
+          <BgImage src="/hero-festa.webp" className="hidden object-cover sm:block" priority sizes="100vw" />
+        </div>
       </div>
       {/* escurece a esquerda (texto) e a base (card flutuante), mantendo o brilho do pôr do sol à direita */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#1a0f08]/88 via-[#1a0f08]/50 to-transparent sm:via-[#1a0f08]/35" />

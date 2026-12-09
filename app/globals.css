@@ -268,3 +268,68 @@ h1, h2, h3, h4 {
     transform: scale(1.06);
   }
 }
+
+/* Profundidade ao rolar: a foto de fundo anda mais devagar que o texto.
+   Animação ligada à rolagem (roda fora da thread principal) - só nos
+   navegadores que suportam, sem "reduzir movimento" e só com transform. O
+   contêiner da foto é maior que a seção, pra nunca aparecer borda. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* a seção tem overflow:hidden, que viraria a "caixa de rolagem" do view();
+       por isso a linha do tempo é nomeada na própria seção (parallax-ref) e a
+       foto a usa explicitamente, medindo a rolagem da página. */
+    .parallax-ref {
+      view-timeline: --secao block;
+    }
+    .parallax-topo {
+      animation: parallax-topo linear both;
+      animation-timeline: --secao;
+      animation-range: exit 0% exit 100%;
+    }
+    .parallax-meio {
+      animation: parallax-meio linear both;
+      animation-timeline: --secao;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes parallax-topo {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(10%);
+  }
+}
+@keyframes parallax-meio {
+  from {
+    transform: translateY(-7%);
+  }
+  to {
+    transform: translateY(7%);
+  }
+}
+
+/* Itens que entram em sequência dentro de uma seção .reveal (var --i = posição) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .reveal-filho {
+    transition:
+      opacity 600ms var(--ease-out),
+      transform 600ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 120ms);
+  }
+  .reveal:not([data-visivel]) .reveal-filho {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* seta "voltar ao topo": acima da barra inferior fixa do celular, quando existe */
+.voltar-topo {
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+@media (max-width: 1023px) {
+  body:has([data-barra-inferior]) .voltar-topo {
+    bottom: calc(env(safe-area-inset-bottom) + 88px);
+  }
+}

@@ -23,6 +23,12 @@ const ITENS: Array<{ href: string; label: string; icon: string; match: (p: strin
     icon: `<path d="M6 3.5h12a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M8 7.5h8M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01M8.5 14.8h.01M12 14.8h.01M15.5 14.8h.01"/>`,
   },
   {
+    href: "/moedas",
+    label: "Guilda e moedas",
+    match: (p) => p.startsWith("/moedas"),
+    icon: `<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/>`,
+  },
+  {
     href: "/meu-perfil",
     label: "Meu perfil",
     match: (p) => p.startsWith("/meu-perfil"),

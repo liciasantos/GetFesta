@@ -1,4 +1,5 @@
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
+import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
 import AppBanner from "@/components/app/AppBanner";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
@@ -61,6 +62,7 @@ export default async function PainelClientePage() {
     <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6 sm:py-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
       {/* TOPO: saudação + próxima festa */}
       <div className="min-w-0 lg:col-start-1">
+        <PremioMoedasCard usuarioId={session.usuarioId} />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-[24px] font-extrabold leading-tight sm:text-[26px]">

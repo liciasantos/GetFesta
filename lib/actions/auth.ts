@@ -19,6 +19,7 @@ import { getAppUrl } from "@/lib/google-oauth";
 import { gerarSlugUnicoEmpresa, gerarSlugUnicoProfissional } from "@/lib/slug";
 import { buildPasswordResetToken, decodePasswordResetToken, isPasswordResetTokenAindaValido } from "@/lib/password-reset";
 import { formatCPF, normalizeCPF } from "@/lib/cpf";
+import { registrarOrigemDoCadastro } from "@/lib/data/moedas";
 
 async function enviarEmailConfirmacaoCadastro(usuarioId: string, email: string, nome: string) {
   const token = buildEmailVerificationToken(usuarioId);
@@ -111,6 +112,7 @@ export async function registrarCliente(_prevState: ActionState, formData: FormDa
     [parsed.data.email, senhaHash, parsed.data.telefone]
   );
   if (!usuario) return { error: "Não foi possível criar a conta, tente novamente" };
+  await registrarOrigemDoCadastro(usuario.id);
 
   await query(`INSERT INTO clientes (usuario_id, nome, cidade_id, cpf) VALUES ($1, $2, $3, $4)`, [
     usuario.id,
@@ -177,6 +179,7 @@ export async function registrarEmpresa(_prevState: ActionState, formData: FormDa
     [parsed.data.email, senhaHash, parsed.data.telefoneContato]
   );
   if (!usuario) return { error: "Não foi possível criar a conta, tente novamente" };
+  await registrarOrigemDoCadastro(usuario.id);
 
   const slug = await gerarSlugUnicoEmpresa(parsed.data.nomeFantasia);
   await query(
@@ -273,6 +276,7 @@ export async function registrarProfissional(_prevState: ActionState, formData: F
     [parsed.data.email, senhaHash, parsed.data.telefone]
   );
   if (!usuario) return { error: "Não foi possível criar a conta, tente novamente" };
+  await registrarOrigemDoCadastro(usuario.id);
 
   const slug = await gerarSlugUnicoProfissional(parsed.data.nome);
   // bonus de lancamento pros 20 primeiros profissionais - marcado uma unica

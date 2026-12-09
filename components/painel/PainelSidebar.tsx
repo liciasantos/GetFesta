@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import NavBadge from "@/components/NavBadge";
 
-const ITENS: Array<{ href: string; label: string; icon: string; match: (p: string) => boolean }> = [
+const ITENS: Array<{ href: string; label: string; icon: string; novo?: boolean; match: (p: string) => boolean }> = [
   {
     href: "/painel",
     label: "Painel inicial",
@@ -24,16 +24,17 @@ const ITENS: Array<{ href: string; label: string; icon: string; match: (p: strin
     icon: `<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8.5 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>`,
   },
   {
+    href: "/painel/contratos",
+    label: "Contratos",
+    novo: true,
+    match: (p) => p.startsWith("/painel/contratos"),
+    icon: `<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>`,
+  },
+  {
     href: "/painel/permutas",
     label: "Permutas",
     match: (p) => p.startsWith("/painel/permutas"),
     icon: `<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>`,
-  },
-  {
-    href: "/painel/contratos",
-    label: "Contratos",
-    match: (p) => p.startsWith("/painel/contratos"),
-    icon: `<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>`,
   },
   {
     href: "/painel/anuncios",
@@ -46,6 +47,12 @@ const ITENS: Array<{ href: string; label: string; icon: string; match: (p: strin
     label: "Avaliações",
     match: (p) => p.startsWith("/painel/avaliacoes"),
     icon: `<path d="M12 3.5 14.5 9l6 .7-4.4 4 1.2 5.8L12 16.6l-5.3 2.9 1.2-5.8-4.4-4 6-.7Z"/>`,
+  },
+  {
+    href: "/moedas",
+    label: "Guilda e moedas",
+    match: (p) => p.startsWith("/moedas"),
+    icon: `<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/>`,
   },
   {
     href: "/painel/perfil",
@@ -90,6 +97,7 @@ export default function PainelSidebar({ vagasBadge = 0 }: { vagasBadge?: number 
               dangerouslySetInnerHTML={{ __html: item.icon }}
             />
             {item.label}
+            {item.novo && <span className="ml-auto rounded-full bg-[#ffd75e] px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase text-[#3b2a00]">Novo</span>}
             {item.href === "/painel/vagas" && <NavBadge count={vagasBadge} rotulo={["vaga aguardando seu fechamento", "vagas aguardando seu fechamento"]} />}
           </Link>
         );

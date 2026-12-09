@@ -1,0 +1,106 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import Moeda from "@/components/moedas/Moeda";
+import { paginaMetadata } from "@/lib/seo";
+import { ARROBA_INSTAGRAM, HASHTAG_PARCERIA, LIMITES, MOEDAS, NIVEIS, NOME_GUILDA, PREMIOS_TRIMESTRE, PREMIO_MES } from "@/lib/moedas";
+
+export const metadata: Metadata = paginaMetadata({
+  title: "Como funcionam as moedas GetFesta | Dúvidas",
+  description: "Entre na Guilda GetFesta, cumpra missões, suba de nível e concorra a ingressos, brindes e planos. Veja as regras e perguntas frequentes.",
+});
+
+const PERGUNTAS: { p: string; r: string }[] = [
+  {
+    p: `O que é a ${NOME_GUILDA}?`,
+    r: "É o jogo de divulgação do GetFesta. Você entra na guilda ao criar a conta, cumpre missões que ajudam a plataforma a crescer, ganha moedas, sobe de nível e disputa a recompensa da temporada.",
+  },
+  {
+    p: "Como funcionam os níveis?",
+    r: `O nível vem das moedas confirmadas desde que você entrou e não zera. São ${NIVEIS.length} níveis: ${NIVEIS.map((n) => `${n.nome} (${n.minimo}+)`).join(", ")}. Quem está no topo da temporada também ganha um título, como Campeão da temporada.`,
+  },
+  {
+    p: "O que são as moedas GetFesta?",
+    r: "É o nosso jeito de agradecer quem divulga a plataforma. Cada ação que ajuda o GetFesta a crescer rende moedas, e quem junta mais moedas concorre a prêmios.",
+  },
+  {
+    p: "Quem pode participar?",
+    r: "Empresas, profissionais e clientes com conta no GetFesta e e-mail confirmado. Todo mundo participa do mesmo ranking.",
+  },
+  {
+    p: "Como eu ganho moedas?",
+    r: `Indicando pessoas pelo seu link (${MOEDAS.indicacaoCadastro} moedas quando ela confirma o e-mail e mais ${MOEDAS.indicacaoAtivacao} quando usa a plataforma de verdade), postando no Instagram marcando ${ARROBA_INSTAGRAM} com ${HASHTAG_PARCERIA} (${MOEDAS.postInstagram} moedas por post aprovado) e compartilhando vagas de profissionais (${MOEDAS.compartilharVaga} moeda por vaga nova, para empresas e profissionais).`,
+  },
+  {
+    p: "Qual é o prêmio deste mês?",
+    r: `${PREMIO_MES.titulo}, no Cinesystem, para quem ficar em 1º lugar no ranking de moedas do mês. A cada mês o prêmio pode mudar e a gente avisa aqui e na sua área logada.`,
+  },
+  {
+    p: "E os prêmios do trimestre?",
+    r: `A cada 3 meses (janeiro a março, abril a junho, julho a setembro, outubro a dezembro), os ${PREMIOS_TRIMESTRE.quantosLight} primeiros do ranking ganham ${PREMIOS_TRIMESTRE.light}. Os ${PREMIOS_TRIMESTRE.quantosBrinde} primeiros também levam o ${PREMIOS_TRIMESTRE.brindes}.`,
+  },
+  {
+    p: "Existe um mínimo para concorrer?",
+    r: `Sim. No mês, ${LIMITES.minimoMes} moedas. No trimestre, ${LIMITES.minimoTrimestre} moedas e pelo menos ${LIMITES.minimoMes} em ${LIMITES.mesesAtivosTrimestre} dos 3 meses, para premiar quem divulga sempre, não só num mês.`,
+  },
+  {
+    p: "As moedas entram na hora?",
+    r: `Não. Moedas de indicação ficam ${LIMITES.carenciaIndicacaoDias} dias em carência antes de contar no ranking. Posts do Instagram contam depois que a equipe aprova, em até 2 dias úteis. Você vê tudo isso no seu histórico.`,
+  },
+  {
+    p: "Como o post do Instagram é aprovado?",
+    r: `O post precisa ser público, marcar ${ARROBA_INSTAGRAM}, usar ${HASHTAG_PARCERIA} (a regra de publicidade pede que fique claro que há uma parceria) e falar do GetFesta. Cole o link na sua página de moedas. Se o post for apagado antes de 30 dias, as moedas podem ser retiradas.`,
+  },
+  {
+    p: "O que não vale?",
+    r: "Criar contas falsas, indicar a si mesmo ou a quem está na mesma rede, comprar curtidas ou seguidores, repetir o mesmo post, usar spam ou combinar com outras pessoas para inflar moedas. Contas assim perdem as moedas e podem ser desclassificadas.",
+  },
+  {
+    p: "Existe limite de moedas?",
+    r: `Existem tetos por mês para manter a disputa justa: até ${LIMITES.indicadosPorMes} indicações, ${LIMITES.vagasPorMes} vagas compartilhadas (${LIMITES.vagasPorDia} por dia) e ${LIMITES.postsPorSemana} posts por semana.`,
+  },
+  {
+    p: "Quem confere antes de entregar o prêmio?",
+    r: "A equipe do GetFesta revisa os premiados: idade da conta, origem das indicações e posts. Só então o prêmio é entregue. Cada pessoa ou empresa recebe um prêmio por período e, em caso de empate, vence quem chegou primeiro àquele total.",
+  },
+  {
+    p: "Quem aparece no ranking?",
+    r: "Só quem está logado vê o ranking de moedas. Empresas aparecem pelo nome fantasia e pessoas só pelo primeiro nome. Nenhum dado de contato é mostrado.",
+  },
+  {
+    p: "Preciso pagar alguma coisa?",
+    r: "Não. Participar é grátis. As moedas não têm valor em dinheiro e não podem ser trocadas ou vendidas.",
+  },
+];
+
+export default function DuvidasMoedasPage() {
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-10">
+      <div className="flex items-center gap-3">
+        <Moeda className="h-12 w-12" />
+        <div>
+          <h1 className="text-[26px] font-extrabold leading-tight">Guilda GetFesta: como funcionam as moedas</h1>
+          <p className="text-[13.5px] text-muted">Cumpra missões, junte moedas, suba de nível e conquiste recompensas.</p>
+        </div>
+      </div>
+
+      <div className="mt-6 divide-y divide-border rounded-xl border border-border bg-surface">
+        {PERGUNTAS.map((q) => (
+          <details key={q.p} className="group px-5 py-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold">
+              {q.p}
+              <span aria-hidden className="text-accent-dark transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{q.r}</p>
+          </details>
+        ))}
+      </div>
+
+      <p className="mt-6 text-[12.5px] text-muted">
+        As regras podem mudar com aviso aqui na página. Dúvidas: contato@getfesta.com.br.
+      </p>
+      <p className="mt-5">
+        <Link href="/moedas" className="rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-bold text-white">Ver minhas moedas</Link>
+      </p>
+    </div>
+  );
+}

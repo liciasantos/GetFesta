@@ -50,7 +50,7 @@ export default function Hero({ banners, marca }: { banners: HeroBanner[]; marca:
   }, [total]);
 
   return (
-    <section className="relative isolate min-h-[560px] w-full overflow-hidden bg-[#1a120d] sm:min-h-[660px] lg:min-h-[720px]">
+    <section className="parallax-ref relative isolate min-h-[560px] w-full overflow-hidden bg-[#1a120d] sm:min-h-[660px] lg:min-h-[720px]">
       <div
         aria-hidden={index !== 0}
         inert={index !== 0}
@@ -72,8 +72,10 @@ export default function Hero({ banners, marca }: { banners: HeroBanner[]; marca:
             {/* imagem propria pro mobile (evita corte/alinhamento ruim da
                 versao larga do desktop em telas estreitas) - cai pra mesma
                 imagem se o admin nao cadastrou uma versao mobile. */}
-            <BgImage src={b.imagem_fundo_mobile || b.imagem_fundo} className="object-cover sm:hidden" sizes="100vw" />
-            <BgImage src={b.imagem_fundo} className="hidden object-cover sm:block" sizes="100vw" />
+            <div className="parallax-topo absolute inset-x-0 bottom-0 -top-[12%]">
+              <BgImage src={b.imagem_fundo_mobile || b.imagem_fundo} className="object-cover sm:hidden" sizes="100vw" />
+              <BgImage src={b.imagem_fundo} className="hidden object-cover sm:block" sizes="100vw" />
+            </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
             <div className="absolute inset-0 flex items-end">

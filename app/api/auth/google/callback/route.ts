@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { registrarOrigemDoCadastro } from "@/lib/data/moedas";
 import { query, queryOne } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { getAppUrl, trocarCodePorPerfilGoogle, type GoogleTipo } from "@/lib/google-oauth";
@@ -37,6 +38,7 @@ export async function GET(request: NextRequest) {
     [tipoNovaConta, perfil.email]
   );
   if (!usuario) return NextResponse.redirect(`${appUrl}/entrar?googleErro=1`);
+  await registrarOrigemDoCadastro(usuario.id);
 
   if (tipoNovaConta === "cliente") {
     await query(`INSERT INTO clientes (usuario_id, nome) VALUES ($1, $2)`, [usuario.id, perfil.nome]);

@@ -27,6 +27,10 @@ import { PLANOS_BENEFICIOS, formatPrecoPlano } from "@/lib/planos-beneficios";
 import { Badge, PlaceholderImg, buttonClass } from "@/components/ui";
 import Hero from "@/components/HeroBannerCarousel";
 import HeroCinema from "@/components/home/HeroCinema";
+import ComoFunciona from "@/components/home/ComoFunciona";
+import FaixaNumeros from "@/components/home/FaixaNumeros";
+import { getNumerosSite } from "@/lib/data/numeros";
+import { listRanking } from "@/lib/data/ranking";
 import Image from "next/image";
 import BgImage from "@/components/BgImage";
 import MiniPedidoForm from "@/components/MiniPedidoForm";
@@ -54,7 +58,7 @@ export default async function HomePage() {
   // diferente de regiaoVisitante (geolocalização por IP, só pro banner hero).
   const regiaoEscolhida = await getRegiaoAtual();
 
-  const [categorias, cidades, empresasDestaque, pedidos, banners, heroBanners, config, session, planosEmpresa, produtosDestaque, permuta] =
+  const [categorias, cidades, empresasDestaque, pedidos, banners, heroBanners, config, session, planosEmpresa, produtosDestaque, permuta, numeros, topRanking] =
     await Promise.all([
       listCategorias(),
       listCidades(),
@@ -67,6 +71,8 @@ export default async function HomePage() {
       listPlanosEmpresa(),
       listProdutosDestaque(8),
       getPermutaConfig(),
+      getNumerosSite(),
+      listRanking({ limite: 3 }),
     ]);
 
   // registra 1 visualização por empresa anunciante presente nessa carga da
@@ -199,67 +205,11 @@ export default async function HomePage() {
           "Anúncio pago". Administrado em /admin/anuncios; some se não houver. */}
       <AnunciosPagos local="home" secao />
 
-      {/* COMO FUNCIONA — imagem full-bleed com faixa de passos numerados por
-          cima, inspirado numa referencia de site de turismo que o usuario
-          trouxe (fundo atmosferico + coluna de intro + steps com divisorias) */}
-      <section id="como-funciona" className="reveal relative min-h-[420px] w-full overflow-hidden bg-text sm:min-h-[465px]">
-        <BgImage src={config[CONFIG_COMO_FUNCIONA_BG]} className="object-cover" sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/5 to-black/15" />
+      {/* COMO FUNCIONA — 3 passos com ícone grande, foto com profundidade */}
+      <ComoFunciona fundo={config[CONFIG_COMO_FUNCIONA_BG]} />
 
-        {/* faixa fixada na base da imagem via position absolute (nao margem
-            negativa) - assim nao corre risco de "vazar" texto por cima da
-            imagem em telas/alturas diferentes, como aconteceu no banner da
-            empresa antes. */}
-        <div className="absolute inset-x-0 bottom-0 border-t border-white/15 bg-text/75 backdrop-blur-[1px]">
-          {/* mobile: linha unica com rolagem lateral (snap), pra nao empilhar
-              4 blocos na vertical e estourar a altura da secao (que e
-              min-height, fixa pelo bg absoluto — ver nota do bug corrigido).
-              desktop (sm+): volta a ser grid, sem scroll. */}
-          <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto sm:grid sm:grid-cols-[1.1fr_repeat(3,1fr)] sm:overflow-visible">
-            <div className="w-[240px] shrink-0 snap-start border-white/15 px-6 py-9 sm:w-auto sm:border-r sm:py-11">
-              <span className="section-kicker">02 — Como funciona</span>
-              <p className="mt-3 max-w-xs text-lg font-bold leading-snug text-white sm:text-xl">
-                Do pedido ao fornecedor certo, em três passos — sem custo pra quem contrata.
-              </p>
-              <Link
-                href="/quem-somos"
-                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/40 px-4 py-2 text-[12.5px] font-bold text-white hover:bg-white/10"
-              >
-                Conheça a GetFesta →
-              </Link>
-            </div>
-            {[
-              {
-                n: "01",
-                t: "Publique seu pedido",
-                d: "Tipo de festa, data e o que procura — leva 2 minutos, sem criar conta.",
-              },
-              {
-                n: "02",
-                t: "Empresas te respondem",
-                d: "Fornecedores da sua região avaliam e manifestam interesse.",
-              },
-              {
-                n: "03",
-                t: "Combine no WhatsApp",
-                d: "Interesse aceito, contato liberado direto no WhatsApp.",
-              },
-            ].map((s, i) => (
-              <div
-                key={s.n}
-                className={`w-[210px] shrink-0 snap-start border-l border-white/15 px-6 py-9 sm:w-auto sm:py-11 ${
-                  i === 0 ? "sm:border-l-0" : ""
-                }`}
-              >
-                <div className="font-display text-4xl font-extrabold text-white sm:text-[42px]">{s.n}</div>
-                <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/50">Passo</div>
-                <h3 className="mt-7 text-[15.5px] font-bold text-white sm:mt-9">{s.t}</h3>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/60">{s.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* NÚMEROS REAIS DA PLATAFORMA (aparece quando já há fornecedores e pedidos) */}
+      {numeros.fornecedores > 0 && numeros.pedidos > 0 && <FaixaNumeros numeros={numeros} />}
 
       {/* DESTAQUES DA SEMANA */}
       {banners.length > 0 && (
@@ -337,6 +287,41 @@ export default async function HomePage() {
           <AppBanner />
         </div>
       </section>
+
+      {/* RANKING — top 3 do Brasil (aparece quando já há empresas pontuadas) */}
+      {topRanking.length > 0 && (
+        <section className="reveal border-b border-border bg-[#1f2933] px-6 py-16 text-white sm:py-20">
+          <div className="mx-auto max-w-6xl">
+            <span className="section-kicker !text-[#ffb08f]">Ranking GetFesta</span>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <h2 className="text-2xl font-extrabold sm:text-[26px]">Os fornecedores mais bem avaliados do Brasil</h2>
+              <Link href="/ranking" className="text-[13px] font-bold text-white/80 hover:text-white hover:underline">
+                Ver ranking completo →
+              </Link>
+            </div>
+            <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+              {topRanking.map((e) => (
+                <li key={e.empresaId}>
+                  <Link
+                    href={`/empresa/${e.slug}`}
+                    className="flex h-full items-center gap-4 rounded-2xl border border-white/15 bg-white/5 p-5 transition-colors hover:bg-white/10"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f5c542] font-display text-lg font-extrabold text-[#5a4300]">
+                      {e.posicao}º
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-extrabold">{e.nome}</span>
+                      <span className="block text-[12.5px] text-white/65">
+                        {e.pontuacao.total.toFixed(1)} pontos{e.estados[0] ? ` · ${e.estados[0]}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
 
       {/* PLANOS PARA FORNECEDORES */}
       <section className="reveal border-b border-border bg-surface-alt/60 px-6 py-16 sm:py-20">
