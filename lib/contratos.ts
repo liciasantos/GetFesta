@@ -62,6 +62,7 @@ export const CATEGORIAS_CONTRATO = {
   buffet: { nome: "Buffet", resumo: "Cardápio, convidados, horário e equipe.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE BUFFET" },
   decoracao: { nome: "Decoração", resumo: "Tema, montagem, retirada e danos.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE DECORAÇÃO" },
   animacao: { nome: "Animação e recreação", resumo: "Duração, monitores e atrasos.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE ANIMAÇÃO E RECREAÇÃO" },
+  personagem_vivo: { nome: "Personagem vivo", resumo: "Tempo, intervalo, figurino, conduta e atrasos.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS ARTÍSTICOS - PERSONAGEM VIVO" },
   foto_video: { nome: "Foto e vídeo", resumo: "Entrega, prazo e direitos de imagem.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE FOTOGRAFIA E VÍDEO" },
   espaco: { nome: "Locação de espaço", resumo: "Regras do local, limpeza e horário.", titulo: "CONTRATO DE LOCAÇÃO DE ESPAÇO PARA EVENTO" },
   generico: { nome: "Modelo genérico", resumo: "Serve para qualquer tipo de serviço.", titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS PARA EVENTO" },
@@ -268,6 +269,74 @@ const MODELOS: Record<CategoriaContrato, ClausulaBase[]> = {
     CANCELAMENTO,
     IMAGEM,
     FORO,
+  ],
+  personagem_vivo: [
+    OBJETO(
+      "A CONTRATADA prestará serviço artístico de personagem vivo para o evento, conforme o seguinte combinado: {{servicos}}. A participação consiste na presença e interação do personagem durante o período contratado, incluindo um intervalo de 30 (trinta) minutos para descanso e hidratação do profissional."
+    ),
+    DATA_LOCAL,
+    {
+      titulo: "Dos locais e da logística",
+      texto:
+        "A prestação de serviço ocorrerá no endereço do evento informado neste contrato. Toda a logística de transporte e deslocamento do personagem e da equipe é de inteira e exclusiva responsabilidade da CONTRATADA.",
+    },
+    {
+      titulo: "Da autorização de uso de imagem",
+      texto:
+        "A CONTRATADA autoriza a captação e a utilização da imagem do personagem pelo CONTRATANTE, para fins de registro e divulgação do evento em redes sociais, sites e meios digitais, sem fins comerciais. A CONTRATADA também poderá divulgar fotos e vídeos da apresentação em seu portfólio, sem identificar o CONTRATANTE. Imagens de crianças só serão divulgadas com autorização dos pais ou responsáveis.",
+    },
+    PAGAMENTO,
+    {
+      titulo: "Das responsabilidades",
+      texto:
+        "O CONTRATANTE se responsabiliza por fornecer água e suporte básico (espaço reservado para troca de roupa) aos profissionais no local e por garantir condições adequadas e seguras para a atuação artística. A CONTRATADA se compromete a disponibilizar o profissional devidamente caracterizado como o personagem combinado e a cumprir rigorosamente o período contratado, respeitando o intervalo de descanso e hidratação do ator.",
+    },
+    {
+      titulo: "Do cancelamento e da rescisão",
+      texto:
+        "O presente contrato poderá ser rescindido por qualquer uma das partes. Cancelamento com mais de 30 dias de antecedência: devolução integral do sinal. Cancelamento com menos de 30 dias de antecedência: o valor do sinal não será reembolsado e será cobrada multa de 50% (cinquenta por cento) do valor total do contrato. Se o cancelamento for feito pela CONTRATADA, o valor já pago será devolvido integralmente.",
+    },
+    FORO,
+    {
+      titulo: "Da interrupção por conduta inadequada",
+      texto:
+        "A CONTRATADA se reserva o direito de interromper imediatamente a prestação do serviço caso ocorra qualquer tipo de agressão, assédio moral ou físico, ou conduta inadequada direcionada aos atores, à equipe ou ao produtor no local do evento. Nessa hipótese, o serviço será considerado integralmente prestado para fins de pagamento, sendo devido o valor total contratado, ainda que não seja cumprido todo o tempo previsto.",
+    },
+    {
+      titulo: "Do atraso",
+      texto:
+        "Em caso de atraso superior a 15 (quinze) minutos no início da apresentação por responsabilidade do CONTRATANTE, o tempo contratado será considerado como iniciado, não havendo compensação ao final.",
+    },
+    {
+      titulo: "Da prorrogação do serviço",
+      texto:
+        "A prorrogação do tempo contratado estará sujeita à disponibilidade da CONTRATADA e poderá ser cobrada à parte, mediante acordo prévio entre as partes.",
+    },
+    {
+      titulo: "Das condições de trabalho",
+      texto:
+        "A atuação do personagem contará com um intervalo de 30 (trinta) minutos dentro do período contratado para hidratação e descanso do profissional, sem prejuízo da qualidade do serviço prestado.",
+    },
+    {
+      titulo: "Da segurança do personagem",
+      texto:
+        "O CONTRATANTE se compromete a zelar pela integridade física do personagem e da equipe, devendo orientar os convidados a evitar ações como puxões, empurrões ou qualquer contato inadequado.",
+    },
+    {
+      titulo: "Dos danos ao figurino",
+      texto:
+        "Em caso de danos ao figurino, acessórios ou equipamentos utilizados na prestação do serviço, causados por convidados ou terceiros no evento, o CONTRATANTE será responsável pelo ressarcimento integral dos prejuízos.",
+    },
+    {
+      titulo: "Das condições do ambiente",
+      texto:
+        "O CONTRATANTE deverá garantir condições adequadas para a realização do serviço, incluindo espaço apropriado, ventilação e proteção contra intempéries.",
+    },
+    {
+      titulo: "Da pontualidade da contratada",
+      texto:
+        "A CONTRATADA compromete-se a chegar ao local do evento com antecedência mínima de 15 (quinze) minutos para preparação e início pontual da prestação do serviço.",
+    },
   ],
   foto_video: [
     OBJETO("A CONTRATADA realizará a cobertura em fotografia e/ou vídeo do evento, conforme o seguinte combinado: {{servicos}}."),
