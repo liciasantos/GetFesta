@@ -7,7 +7,7 @@ import type { Metadata } from "next";
  * site quando o link é compartilhado (WhatsApp, Instagram etc.) - foi
  * exatamente esse bug que motivou criar esse helper. `image` aceita URL
  * absoluta ou caminho relativo (resolvido contra metadataBase); sem imagem
- * própria, cai na imagem padrão do site (app/opengraph-image.tsx). */
+ * própria, cai na imagem padrão do site (public/og-getfesta.jpg). */
 export function paginaMetadata({
   title,
   description,
@@ -20,6 +20,6 @@ export function paginaMetadata({
   return {
     title,
     description,
-    openGraph: { title, description, images: [image || "/opengraph-image"] },
+    openGraph: { title, description, images: [image || "/og-getfesta.jpg"] },
   };
 }

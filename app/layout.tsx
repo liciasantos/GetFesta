@@ -41,8 +41,8 @@ export const metadata: Metadata = {
   // Padrão pra toda página que não define o próprio openGraph/twitter (ex:
   // perfil de empresa, vaga) - sem isso, links compartilhados no WhatsApp/
   // Instagram/etc não mostravam nenhuma prévia (nem imagem, nem texto
-  // customizado). A imagem vem de app/opengraph-image.tsx (gerada pelo
-  // Next.js, sem precisar de um arquivo estático).
+  // customizado). A imagem é o JPEG leve public/og-getfesta.jpg (1200x630, ~90 KB):
+  // o WhatsApp ignora prévias pesadas.
   openGraph: {
     title: TITULO_SITE,
     description: DESCRICAO_SITE,
@@ -50,11 +50,13 @@ export const metadata: Metadata = {
     siteName: "GetFesta",
     locale: "pt_BR",
     type: "website",
+    images: [{ url: "/og-getfesta.jpg", width: 1200, height: 630, alt: "GetFesta: encontre quem faz sua festa acontecer" }],
   },
   twitter: {
     card: "summary_large_image",
     title: TITULO_SITE,
     description: DESCRICAO_SITE,
+    images: ["/og-getfesta.jpg"],
   },
   appleWebApp: {
     capable: true,

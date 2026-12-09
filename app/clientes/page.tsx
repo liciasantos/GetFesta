@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     // definir "openGraph" aqui substitui por completo o herdado da raiz -
     // sem isso, o link compartilhado ficaria sem imagem nenhuma.
-    images: ["/opengraph-image"],
+    images: ["/og-getfesta.jpg"],
   },
 };
 
