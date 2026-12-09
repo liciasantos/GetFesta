@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import {
+  CORTE_EMAIL_CONFIRMADO,
   LIMITES,
   MOEDAS,
   elegivelMes,
@@ -351,4 +352,13 @@ export async function sinaisParaRevisao(usuarioIds: string[]): Promise<Map<strin
       },
     ])
   );
+}
+
+/** Conta nova (criada depois da estreia) que ainda não confirmou o e-mail: não ganha moedas até confirmar. */
+export async function precisaConfirmarEmail(usuarioId: string): Promise<boolean> {
+  const r = await queryOne<{ pendente: boolean }>(
+    `SELECT (NOT email_verificado AND criado_em >= $2::timestamptz) AS pendente FROM usuarios WHERE id = $1`,
+    [usuarioId, CORTE_EMAIL_CONFIRMADO]
+  );
+  return !!r?.pendente;
 }

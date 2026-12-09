@@ -7,8 +7,16 @@ import { toast } from "@/lib/toast";
 /** Moeda por compartilhar (só quem participa ganha; o servidor aplica os limites). */
 async function contarMoeda(vagaId: string) {
   try {
-    const { ganhou } = await registrarCompartilhamentoVaga(vagaId);
-    if (ganhou > 0) toast(`+${ganhou} moeda GetFesta por divulgar!`);
+    const { ganhou, motivo } = await registrarCompartilhamentoVaga(vagaId);
+    if (ganhou > 0) {
+      toast(`+${ganhou} moeda GetFesta por divulgar!`);
+      return;
+    }
+    // só explica quando a pessoa participa e podia esperar a moeda
+    if (motivo === "email") toast("Confirme o e-mail da sua conta para ganhar moedas ao compartilhar.", "erro");
+    else if (motivo === "limite_dia") toast("Você já ganhou as 3 moedas de compartilhar de hoje. Volte amanhã!");
+    else if (motivo === "limite_mes") toast("Você atingiu o limite de moedas por compartilhar neste mês.");
+    else if (motivo === "ja_ganhou") toast("Você já ganhou moeda por esta vaga. Compartilhe outra vaga para ganhar mais.");
   } catch {
     // sem moeda não atrapalha o compartilhamento
   }

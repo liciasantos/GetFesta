@@ -25,6 +25,10 @@ export const LIMITES = {
   mesesAtivosTrimestre: 2,
 } as const;
 
+/** Contas criadas antes desta data participam sem precisar confirmar o e-mail
+ * (antes de 09/12/2026) participam sem confirmar o e-mail. Quem se cadastra de 09/12 em diante precisa confirmar. */
+export const CORTE_EMAIL_CONFIRMADO = "2026-12-09T00:00:00-03:00";
+
 export const TIPOS_LANCAMENTO: Record<string, string> = {
   indicacao_cadastro: "Indicado confirmou o cadastro",
   indicacao_ativacao: "Indicado ativou a conta",

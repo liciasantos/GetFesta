@@ -8,9 +8,10 @@ import CopiarLinkButton from "@/components/moedas/CopiarLinkButton";
 import EnviarPostForm from "@/components/moedas/EnviarPostForm";
 import EmblemaNivel from "@/components/moedas/EmblemaNivel";
 import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
+import ReenviarEmailForm from "@/components/moedas/ReenviarEmailForm";
 import Podio from "@/components/moedas/Podio";
 import ContagemRegressiva from "@/components/moedas/ContagemRegressiva";
-import { getCodigoIndicacao, getResumoMoedas, listLancamentos, listRankingMoedas, participaDasMoedas } from "@/lib/data/moedas";
+import { getCodigoIndicacao, getResumoMoedas, listLancamentos, listRankingMoedas, participaDasMoedas, precisaConfirmarEmail } from "@/lib/data/moedas";
 import {
   ARROBA_INSTAGRAM,
   HASHTAG_PARCERIA,
@@ -79,12 +80,13 @@ export default async function MoedasPage() {
   if (!session) redirect("/entrar");
   if (!participaDasMoedas(session.tipo)) redirect("/");
 
-  const [resumo, codigo, lancamentos, rankMes, rankTri] = await Promise.all([
+  const [resumo, codigo, lancamentos, rankMes, rankTri, emailPendente] = await Promise.all([
     getResumoMoedas(session.usuarioId),
     getCodigoIndicacao(session.usuarioId),
     listLancamentos(session.usuarioId),
     listRankingMoedas(periodoMes(), { limite: 10 }),
     listRankingMoedas(periodoTrimestre(), { limite: PREMIOS_TRIMESTRE.quantosLight, trimestre: true }),
+    precisaConfirmarEmail(session.usuarioId),
   ]);
   const link = linkIndicacao(getAppUrl(), codigo);
   const premioDoMes = PREMIO_MES.mes === chaveMes();
@@ -94,6 +96,14 @@ export default async function MoedasPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <PremioMoedasCard usuarioId={session.usuarioId} semBotao />
+
+      {emailPendente && (
+        <div role="alert" className="mb-5 rounded-xl border border-note-border bg-note-bg p-4 text-note-text">
+          <p className="text-[14px] font-extrabold">Confirme seu e-mail para ganhar moedas</p>
+          <p className="mt-1 text-[12.5px]">Enviamos um link para o e-mail do seu cadastro. Enquanto ele não for confirmado, as moedas não são contadas. Confira também a caixa de spam.</p>
+          <ReenviarEmailForm />
+        </div>
+      )}
 
       <nav aria-label="Atalhos da guilda" className="mb-5 flex flex-wrap gap-2 text-[13px] font-bold">
         <a href="#ranking" className="rounded-full border border-border bg-surface px-3.5 py-1.5 hover:bg-surface-alt">Ver ranking</a>
@@ -171,7 +181,7 @@ export default async function MoedasPage() {
         <section className="mt-4 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[16px] font-extrabold">Missão 3 · {MISSOES.vagas.nome}</h2>
           <p className="mt-1 text-[13px] text-muted">
-            {MOEDAS.compartilharVaga} moeda cada vez que você toca em “Compartilhar vaga” numa vaga nova. Até {LIMITES.vagasPorDia} por dia.
+            {MOEDAS.compartilharVaga} moeda por vaga diferente que você compartilhar, até {LIMITES.vagasPorDia} por dia (a mesma vaga rende moeda uma única vez). Máximo de {LIMITES.vagasPorMes} por mês.
           </p>
         </section>
       )}

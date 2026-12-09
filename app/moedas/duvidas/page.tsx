@@ -24,11 +24,11 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: "Quem pode participar?",
-    r: "Empresas, profissionais e clientes com conta no GetFesta e e-mail confirmado. Todo mundo participa do mesmo ranking.",
+    r: "Empresas, profissionais e clientes com conta no GetFesta. Quem já tinha conta na estreia das moedas participa direto; quem se cadastrar depois precisa confirmar o e-mail. Todo mundo participa do mesmo ranking.",
   },
   {
     p: "Como eu ganho moedas?",
-    r: `Indicando pessoas pelo seu link (${MOEDAS.indicacaoCadastro} moedas quando ela confirma o e-mail e mais ${MOEDAS.indicacaoAtivacao} quando usa a plataforma de verdade), postando no Instagram marcando ${ARROBA_INSTAGRAM} com ${HASHTAG_PARCERIA} (${MOEDAS.postInstagram} moedas por post aprovado) e compartilhando vagas de profissionais (${MOEDAS.compartilharVaga} moeda por vaga nova, para empresas e profissionais).`,
+    r: `Indicando pessoas pelo seu link (${MOEDAS.indicacaoCadastro} moedas quando ela confirma o e-mail e mais ${MOEDAS.indicacaoAtivacao} quando usa a plataforma de verdade), postando no Instagram marcando ${ARROBA_INSTAGRAM} com ${HASHTAG_PARCERIA} (${MOEDAS.postInstagram} moedas por post aprovado) e compartilhando vagas de profissionais (${MOEDAS.compartilharVaga} moeda por vaga diferente, até ${LIMITES.vagasPorDia} por dia, para empresas e profissionais).`,
   },
   {
     p: "Qual é o prêmio deste mês?",

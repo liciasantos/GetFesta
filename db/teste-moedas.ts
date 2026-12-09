@@ -5,7 +5,7 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { pool, query, queryOne } from "../lib/db";
-import { listRankingMoedas, sincronizarIndicacoes } from "../lib/data/moedas";
+import { listRankingMoedas, precisaConfirmarEmail, sincronizarIndicacoes } from "../lib/data/moedas";
 import {
   LIMITES,
   elegivelMes,
@@ -59,6 +59,17 @@ async function main() {
   t("nível máximo não tem próximo", nivelPorMoedas(5000).proximo === null && nivelPorMoedas(5000).atual.numero === 6);
   t("número negativo não quebra", nivelPorMoedas(-20).atual.numero === 1);
   t("títulos do topo", tituloDaPosicao(1) === "Campeão da temporada" && tituloDaPosicao(6) === null);
+
+  console.log("E-mail: contas antigas liberadas, novas precisam confirmar");
+  const antiga = await novoUsuario("antiga", "profissional", { verificado: false });
+  await query(`UPDATE usuarios SET criado_em = '2026-11-01' WHERE id = $1`, [antiga]);
+  const nova = await novoUsuario("nova", "profissional", { verificado: false });
+  await query(`UPDATE usuarios SET criado_em = '2026-12-11' WHERE id = $1`, [nova]);
+  const novaOk = await novoUsuario("nova-confirmada", "profissional", { verificado: true });
+  await query(`UPDATE usuarios SET criado_em = '2026-12-11' WHERE id = $1`, [novaOk]);
+  t("conta antiga sem confirmação não precisa confirmar", !(await precisaConfirmarEmail(antiga)));
+  t("conta nova sem confirmação precisa confirmar", await precisaConfirmarEmail(nova));
+  t("conta nova já confirmada não precisa", !(await precisaConfirmarEmail(novaOk)));
 
   console.log("Indicações");
   const R = await novoUsuario("indicador", "profissional", { ip: "hash-R" });
