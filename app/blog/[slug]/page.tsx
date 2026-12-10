@@ -5,6 +5,8 @@ import { ARTIGOS, formatarDataArtigo, getArtigo } from "@/lib/blog";
 import { buttonClass } from "@/components/ui";
 import ArtigoCard, { CapaArtigo } from "@/components/blog/ArtigoCard";
 import BlocoArtigo from "@/components/blog/BlocoArtigo";
+import LeituraMoeda from "@/components/blog/LeituraMoeda";
+import CompartilharArtigoButton from "@/components/blog/CompartilharArtigoButton";
 import AnunciosPagos from "@/components/anuncios/AnunciosPagos";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -75,6 +77,7 @@ export default async function ArtigoPage({ params }: { params: Promise<{ slug: s
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 sm:py-14">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <LeituraMoeda slug={artigo.slug} />
       <article>
         <nav aria-label="Trilha" className="text-[12.5px] font-semibold text-muted">
           <Link href="/" className="hover:underline">
@@ -93,6 +96,10 @@ export default async function ArtigoPage({ params }: { params: Promise<{ slug: s
         <p className="mt-3 text-[12.5px] text-muted-2">
           Equipe GetFesta · <time dateTime={artigo.data}>{formatarDataArtigo(artigo.data)}</time>
         </p>
+
+        <div className="mt-4">
+          <CompartilharArtigoButton slug={artigo.slug} titulo={artigo.titulo} />
+        </div>
 
         <div className="mt-7">
           <CapaArtigo artigo={artigo} grande prioridade />
@@ -117,6 +124,11 @@ export default async function ArtigoPage({ params }: { params: Promise<{ slug: s
           {artigo.blocos.map((b, i) => (
             <BlocoArtigo key={i} b={b} />
           ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+          <p className="text-[14px] font-bold">Gostou? Mande para alguém que vai usar:</p>
+          <CompartilharArtigoButton slug={artigo.slug} titulo={artigo.titulo} variant="primary" />
         </div>
 
         <div className="mt-10 rounded-2xl bg-[#1f2933] p-6 text-white sm:p-8">

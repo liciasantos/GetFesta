@@ -6,6 +6,8 @@ export const MOEDAS = {
   indicacaoAtivacao: 20, // indicado fez algo real (perfil, pedido)
   compartilharVaga: 1,
   postInstagram: 15,
+  lerArtigo: 1,
+  compartilharArtigo: 1,
 } as const;
 
 export const LIMITES = {
@@ -14,6 +16,12 @@ export const LIMITES = {
   /** vagas compartilhadas que rendem moeda por dia / por mês */
   vagasPorDia: 3,
   vagasPorMes: 20,
+  /** moedas de blog (ler + compartilhar artigos, juntas) por dia / por mês: sozinhas nunca chegam ao mínimo do mês */
+  artigosPorDia: 4,
+  artigosPorMes: 20,
+  /** tempo de leitura e quanto do artigo precisa ser percorrido */
+  leituraSegundos: 60,
+  leituraRolagemMinima: 0.7,
   /** posts enviados (pendentes + aprovados) por semana */
   postsPorSemana: 2,
   /** dias de carência das moedas de indicação antes de entrarem no ranking */
@@ -34,6 +42,8 @@ export const TIPOS_LANCAMENTO: Record<string, string> = {
   indicacao_ativacao: "Indicado ativou a conta",
   compartilhar_vaga: "Vaga compartilhada",
   post_instagram: "Post no Instagram",
+  ler_artigo: "Artigo do blog lido",
+  compartilhar_artigo: "Artigo do blog compartilhado",
   ajuste: "Ajuste da equipe GetFesta",
   estorno: "Estorno",
 };
@@ -189,4 +199,5 @@ export const MISSOES = {
   indicar: { nome: "Recrutar aliados", dica: "Convide pessoas para a guilda pelo seu link." },
   postar: { nome: "Proclamar nos reinos sociais", dica: "Poste no Instagram marcando o GetFesta." },
   vagas: { nome: "Chamar aventureiros", dica: "Divulgue vagas para outros profissionais." },
+  blog: { nome: "Estudar os pergaminhos", dica: "Leia e compartilhe os artigos do blog." },
 };

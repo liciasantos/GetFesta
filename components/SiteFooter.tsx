@@ -8,7 +8,7 @@ const COLUNAS = [
     links: [
       { label: "Como funciona", href: "/#como-funciona" },
       { label: "Calculadora de festa", href: "/clientes" },
-      { label: "Produtos para sua festa", href: "/produtos" },
+      { label: "Produtos para festa", href: "/produtos" },
       { label: "Blog: dicas de festa", href: "/blog" },
       { label: "Buscar fornecedores", href: "/busca" },
       { label: "Ranking dos fornecedores", href: "/ranking" },

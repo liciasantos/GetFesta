@@ -13,6 +13,11 @@ export const ESTADOS = [
   { sigla: "RS", nome: "Rio Grande do Sul" },
   { sigla: "PR", nome: "Paraná" },
   { sigla: "DF", nome: "Distrito Federal" },
+  { sigla: "AL", nome: "Alagoas" },
+  { sigla: "PB", nome: "Paraíba" },
+  { sigla: "MS", nome: "Mato Grosso do Sul" },
+  { sigla: "MA", nome: "Maranhão" },
+  { sigla: "ES", nome: "Espírito Santo" },
 ] as const;
 
 // import type é apagado na compilação - não arrasta o driver do Postgres

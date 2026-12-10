@@ -76,11 +76,11 @@ export default async function SiteHeader() {
       <Link href="/publicar-pedido" className="hover:text-text">
         Publicar pedido
       </Link>
-      <Link href="/produtos" className="inline-flex items-center gap-1.5 hover:text-text">
-        Produtos para sua festa
-        <span className="rounded-full bg-gold-soft px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#8a6300]">
-          Novo
-        </span>
+      <Link href="/produtos" className="hover:text-text">
+        Produtos para festa
+      </Link>
+      <Link href="/blog" className="hover:text-text">
+        Blog: Dicas
       </Link>
       <Link href="/empresas" className="hover:text-text">
         Pra empresas
@@ -111,12 +111,13 @@ export default async function SiteHeader() {
             <span className="lg:hidden">Buscar</span>
             <span className="hidden lg:inline">Buscar fornecedores</span>
           </Link>
-          <Link href="/produtos" className="inline-flex items-center gap-1.5 hover:text-text">
+          <Link href="/produtos" className="hover:text-text">
             <span className="lg:hidden">Produtos</span>
-            <span className="hidden lg:inline">Produtos para sua festa</span>
-            <span className="hidden rounded-full bg-gold-soft px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#8a6300] lg:inline">
-              Novo
-            </span>
+            <span className="hidden lg:inline">Produtos para festa</span>
+          </Link>
+          {/* só no tablet: no desktop o blog já está no rodapé e na home */}
+          <Link href="/blog" className="hover:text-text lg:hidden">
+            Blog: Dicas
           </Link>
           <AtendeMenu />
           <div className="flex items-center gap-2 border-l border-border pl-4 lg:gap-3 lg:pl-6">

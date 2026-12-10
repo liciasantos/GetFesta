@@ -8,6 +8,8 @@ import { buildEmailVerificationToken } from "@/lib/email-verification";
 import { buildConfirmacaoCadastroEmail, sendEmail } from "@/lib/email";
 import { getAppUrl } from "@/lib/google-oauth";
 import { participaDasMoedas } from "@/lib/data/moedas";
+import { getArtigo } from "@/lib/blog";
+import crypto from "node:crypto";
 
 export type MoedasActionState = { error?: string; success?: string } | undefined;
 
@@ -183,4 +185,73 @@ export async function reenviarConfirmacaoEmail(): Promise<MoedasActionState> {
   const { subject, html } = buildConfirmacaoCadastroEmail(u.nome ?? "", link);
   await sendEmail({ to: u.email, subject, html });
   return { success: "Enviamos um novo e-mail de confirmação. Confira a caixa de entrada e o spam." };
+}
+
+// ---- moedas do blog: ler (60 s + rolar) e compartilhar ----
+
+export type EstadoLeitura = "ok" | "nao_participa" | "ja_ganhou" | "limite" | "email" | "bloqueado";
+
+const SEGREDO = process.env.SESSION_SECRET ?? "dev-secret-change-me";
+const assinarLeitura = (usuarioId: string, slug: string, ts: number) =>
+  crypto.createHmac("sha256", SEGREDO).update(`leitura|${usuarioId}|${slug}|${ts}`).digest("base64url");
+
+/** Soma uma moeda de blog respeitando "uma vez por artigo" e os tetos diário e mensal. */
+async function pontuarArtigo(usuarioId: string, tipo: "ler_artigo" | "compartilhar_artigo", slug: string, pontos: number): Promise<{ ganhou: number; motivo?: "ja_ganhou" | "limite" }> {
+  const ja = await queryOne(`SELECT 1 FROM moedas_lancamentos WHERE usuario_id = $1 AND tipo = $2 AND ref_texto = $3`, [usuarioId, tipo, slug]);
+  if (ja) return { ganhou: 0, motivo: "ja_ganhou" };
+  const uso = await queryOne<{ dia: string; mes: string }>(
+    `SELECT count(*) FILTER (WHERE dia = (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS dia,
+            count(*) FILTER (WHERE dia >= date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date) AS mes
+       FROM moedas_lancamentos WHERE usuario_id = $1 AND tipo IN ('ler_artigo','compartilhar_artigo')`,
+    [usuarioId]
+  );
+  if (Number(uso?.dia ?? 0) >= LIMITES.artigosPorDia || Number(uso?.mes ?? 0) >= LIMITES.artigosPorMes) return { ganhou: 0, motivo: "limite" };
+  const r = await queryOne<{ id: string }>(
+    `INSERT INTO moedas_lancamentos (usuario_id, tipo, pontos, ref_texto) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`,
+    [usuarioId, tipo, pontos, slug]
+  );
+  return r ? { ganhou: pontos } : { ganhou: 0, motivo: "ja_ganhou" };
+}
+
+/** Abre a leitura: o servidor anota a hora de início (assinada) e só aceita a moeda depois de 60 segundos reais. */
+export async function iniciarLeituraArtigo(slug: string): Promise<{ estado: EstadoLeitura; token?: string }> {
+  if (!getArtigo(slug)) return { estado: "nao_participa" };
+  const u = await participante();
+  if (!u) return { estado: "nao_participa" };
+  if (u.moedas_bloqueado) return { estado: "bloqueado" };
+  if (!u.email_verificado) return { estado: "email" };
+  const ja = await queryOne(`SELECT 1 FROM moedas_lancamentos WHERE usuario_id = $1 AND tipo = 'ler_artigo' AND ref_texto = $2`, [u.id, slug]);
+  if (ja) return { estado: "ja_ganhou" };
+  const ts = Date.now();
+  return { estado: "ok", token: `${ts}.${assinarLeitura(u.id, slug, ts)}` };
+}
+
+/** Fecha a leitura: confere a assinatura, o tempo decorrido e a rolagem informada. */
+export async function concluirLeituraArtigo(slug: string, token: string, rolagem: number): Promise<ResultadoCompartilhamento & { limite?: boolean }> {
+  if (!getArtigo(slug)) return { ganhou: 0 };
+  const u = await participante();
+  if (!u || u.moedas_bloqueado || !u.email_verificado) return { ganhou: 0 };
+  const [tsTxt, sig] = String(token).split(".");
+  const ts = Number(tsTxt);
+  if (!ts || !sig) return { ganhou: 0 };
+  const esperado = assinarLeitura(u.id, slug, ts);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(esperado);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return { ganhou: 0 };
+  const decorrido = Date.now() - ts;
+  if (decorrido < (LIMITES.leituraSegundos - 2) * 1000 || decorrido > 3 * 3600 * 1000) return { ganhou: 0 };
+  if (!(rolagem >= LIMITES.leituraRolagemMinima)) return { ganhou: 0 };
+  const r = await pontuarArtigo(u.id, "ler_artigo", slug, MOEDAS.lerArtigo);
+  return { ganhou: r.ganhou, limite: r.motivo === "limite" };
+}
+
+/** Compartilhou um artigo pelo WhatsApp: 1 moeda por artigo, uma única vez. */
+export async function registrarCompartilhamentoArtigo(slug: string): Promise<ResultadoCompartilhamento & { limite?: boolean }> {
+  if (!getArtigo(slug)) return { ganhou: 0 };
+  const u = await participante();
+  if (!u) return { ganhou: 0 };
+  if (u.moedas_bloqueado) return { ganhou: 0, motivo: "bloqueado" };
+  if (!u.email_verificado) return { ganhou: 0, motivo: "email" };
+  const r = await pontuarArtigo(u.id, "compartilhar_artigo", slug, MOEDAS.compartilharArtigo);
+  return { ganhou: r.ganhou, motivo: r.motivo === "ja_ganhou" ? "ja_ganhou" : undefined, limite: r.motivo === "limite" };
 }

@@ -186,6 +186,13 @@ export default async function MoedasPage() {
         </section>
       )}
 
+      <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+        <h2 className="text-[16px] font-extrabold">{session.tipo !== "cliente" ? "Missão 4" : "Missão 3"} · {MISSOES.blog.nome}</h2>
+        <p className="mt-1 text-[13px] text-muted">
+          {MOEDAS.lerArtigo} moeda por artigo do <Link href="/blog" className="font-bold text-accent-dark underline">blog</Link> que você ler por {LIMITES.leituraSegundos} segundos, rolando a página (o contador aparece num pop-up). Mais {MOEDAS.compartilharArtigo} moeda por artigo que você compartilhar pelo WhatsApp. Cada artigo rende cada moeda uma única vez, até {LIMITES.artigosPorDia} por dia e {LIMITES.artigosPorMes} por mês.
+        </p>
+      </section>
+
       <section id="ranking" className="mt-6 grid scroll-mt-24 gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[16px] font-extrabold">Quadro de honra · temporada</h2>
