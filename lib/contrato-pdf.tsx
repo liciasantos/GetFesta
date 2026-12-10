@@ -12,6 +12,7 @@ import {
   type DadosContrato,
   type DadosEmpresaContrato,
 } from "@/lib/contratos";
+import { cpfMascarado, dataHoraBR, ROTULO_CANAL, type AssinaturaContrato } from "@/lib/assinatura";
 
 /** Contrato em PDF de verdade (A4), gerado no servidor: diagramação editorial
  * em duas colunas (título e partes à esquerda, cláusulas à direita), logo e
@@ -49,6 +50,10 @@ const s = StyleSheet.create({
   rodapeFio: { position: "absolute", left: 42, right: 42, bottom: 62, height: 0.6, backgroundColor: LINHA },
   rodapeSite: { position: "absolute", left: 42, bottom: 50, width: 511, height: 12 },
   rodapeTxt: { fontFamily: B, fontSize: 7 },
+  folha: { marginTop: 22, borderWidth: 0.8, borderColor: TINTA, padding: 10 },
+  folhaTitulo: { fontFamily: B, fontSize: 8.6, textTransform: "uppercase", marginBottom: 5 },
+  folhaLinha: { fontSize: 7.6, marginBottom: 2.5 },
+  folhaHash: { fontSize: 6.2, color: CINZA, marginTop: 3 },
   aviso: { position: "absolute", left: 42, right: 42, bottom: 24, fontSize: 6.2, lineHeight: 1.35, color: CINZA, textAlign: "justify" },
 });
 
@@ -116,9 +121,10 @@ type Props = {
   categoria: CategoriaContrato;
   hoje: Date;
   logoPng: string | null;
+  assinatura?: (AssinaturaContrato & { assinadoEm: Date }) | null;
 };
 
-function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng }: Props) {
+function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng, assinatura }: Props) {
   const valores = valoresDosCampos(dados, empresa);
   const nomeEmpresa = empresa.razaoSocial || empresa.nomeFantasia;
   const cliente = dados.clienteNome.trim() || "[Nome do cliente]";
@@ -226,11 +232,27 @@ function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng }: Pr
                 <Text style={s.assinaturaRot}>Contratada</Text>
               </View>
               <View style={s.assinatura}>
-                <Text>{cliente}</Text>
-                <Text style={s.assinaturaRot}>Contratante</Text>
+                <Text>{assinatura ? assinatura.nome : cliente}</Text>
+                <Text style={s.assinaturaRot}>
+                  Contratante{assinatura ? ` - assinado eletronicamente em ${dataHoraBR(assinatura.assinadoEm)}` : ""}
+                </Text>
               </View>
             </View>
           </View>
+          {assinatura && (
+            <View style={s.folha} wrap={false}>
+              <Text style={s.folhaTitulo}>Folha de assinatura eletrônica</Text>
+              <Text style={s.folhaLinha}>Signatário: {assinatura.nome}</Text>
+              <Text style={s.folhaLinha}>CPF: {cpfMascarado(assinatura.cpf)}</Text>
+              <Text style={s.folhaLinha}>Data e hora (Brasília): {dataHoraBR(assinatura.assinadoEm)}</Text>
+              {assinatura.canal ? <Text style={s.folhaLinha}>Confirmação de identidade: CPF conferido e {ROTULO_CANAL[assinatura.canal]}.</Text> : null}
+              {assinatura.ip ? <Text style={s.folhaLinha}>Endereço IP: {assinatura.ip}</Text> : null}
+              <Text style={s.folhaLinha}>
+                Assinatura eletrônica simples, feita pelo link enviado pela contratada, com aceite expresso do contratante (Lei 14.063/2020 e MP 2.200-2/2001, art. 10, § 2º).
+              </Text>
+              <Text style={s.folhaHash}>Impressão digital do documento (SHA-256): {assinatura.hash}</Text>
+            </View>
+          )}
         </View>
 
         {/* rodapé em todas as páginas: site da GetFesta, paginação e aviso */}

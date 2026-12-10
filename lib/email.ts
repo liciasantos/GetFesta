@@ -38,6 +38,23 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   }
 }
 
+/** Igual ao sendEmail, mas diz se o envio realmente aconteceu (para códigos de confirmação,
+ * em que não dá para fingir que foi enviado). */
+export async function sendEmailConfirmado({ to, subject, html }: { to: string; subject: string; html: string }): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return false;
+  try {
+    const res = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL ?? FROM_PADRAO, to, subject, html }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Moldura visual comum a todo email transacional (logo, cartao branco,
  * rodape) - HTML com tabelas e estilo inline, do jeito exigido pra renderizar
  * de forma consistente em clientes de email (Gmail, Outlook etc, que ignoram

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
-import { getContrato, getDadosEmpresaContrato } from "@/lib/data/contratos";
+import { getContrato, getDadosEmpresaContrato, listEventosContrato } from "@/lib/data/contratos";
+import { dataHoraBR } from "@/lib/assinatura";
+import { SITE_URL } from "@/lib/site-url";
 import ContratoEditor from "@/components/contratos/ContratoEditor";
 
 export const metadata: Metadata = { title: "Editar contrato", robots: { index: false } };
@@ -15,6 +17,16 @@ export default async function ContratoPage({ params }: { params: Promise<{ id: s
 
   const [contrato, empresa] = await Promise.all([getContrato(id, session.usuarioId), getDadosEmpresaContrato(session.usuarioId)]);
   if (!contrato || !empresa) notFound();
+  const ROTULOS: Record<string, string> = {
+    codigo_enviado: "código de confirmação enviado",
+    codigo_errado: "código ou CPF incorreto",
+    acesso: "abriu o contrato (código e CPF confirmados)",
+    assinado: "assinou o contrato",
+  };
+  const eventos = (await listEventosContrato(contrato.id, session.usuarioId)).map((e) => ({
+    rotulo: ROTULOS[e.tipo] ?? e.tipo,
+    quando: dataHoraBR(e.criadoEm),
+  }));
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-8">
@@ -34,6 +46,10 @@ export default async function ContratoPage({ params }: { params: Promise<{ id: s
         clausulasIniciais={contrato.clausulas}
         empresa={empresa}
         hojeIso={new Date().toISOString()}
+        assinadoPor={contrato.assinadoEm ? contrato.assinatura?.nome ?? "o cliente" : null}
+        assinadoEmTexto={contrato.assinadoEm ? dataHoraBR(contrato.assinadoEm) : null}
+        eventos={eventos}
+        linkInicial={contrato.tokenAssinatura && !contrato.assinadoEm ? `${SITE_URL}/assinar/${contrato.tokenAssinatura}` : null}
       />
     </div>
   );

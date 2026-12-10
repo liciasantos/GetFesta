@@ -7,6 +7,7 @@ export type DadosContrato = {
   clienteNome: string;
   clienteCpf: string;
   clienteWhatsapp: string;
+  clienteEmail: string;
   clienteEndereco: string;
   dataEvento: string; // AAAA-MM-DD
   horaInicio: string; // HH:MM
@@ -24,6 +25,7 @@ export const DADOS_VAZIOS: DadosContrato = {
   clienteNome: "",
   clienteCpf: "",
   clienteWhatsapp: "",
+  clienteEmail: "",
   clienteEndereco: "",
   dataEvento: "",
   horaInicio: "",

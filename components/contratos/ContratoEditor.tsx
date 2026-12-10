@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { mudarStatusContrato, salvarComoModelo, salvarContrato } from "@/lib/actions/contratos";
+import { cancelarLinkAssinatura, gerarCodigoManual, gerarLinkAssinatura, mudarStatusContrato, salvarComoModelo, salvarContrato } from "@/lib/actions/contratos";
 import {
   CAMPOS_AUTOMATICOS,
   STATUS_CONTRATO,
@@ -48,6 +48,10 @@ export default function ContratoEditor({
   clausulasIniciais,
   empresa,
   hojeIso,
+  assinadoPor,
+  assinadoEmTexto,
+  linkInicial,
+  eventos,
 }: {
   id: string;
   categoria: CategoriaContrato;
@@ -57,11 +61,18 @@ export default function ContratoEditor({
   clausulasIniciais: Clausula[];
   empresa: DadosEmpresaContrato;
   hojeIso: string;
+  assinadoPor: string | null;
+  assinadoEmTexto: string | null;
+  linkInicial: string | null;
+  eventos: Array<{ rotulo: string; quando: string }>;
 }) {
   const [titulo, setTitulo] = useState(tituloInicial);
   const [dados, setDados] = useState(dadosIniciais);
   const [clausulas, setClausulas] = useState(clausulasIniciais);
   const [status, setStatus] = useState(statusInicial);
+  const [link, setLink] = useState(linkInicial);
+  const [codigoManual, setCodigoManual] = useState<string | null>(null);
+  const travado = assinadoPor !== null;
   const [aberta, setAberta] = useState<string | null>(null);
   const [sujo, setSujo] = useState(false);
   const [pendente, iniciar] = useTransition();
@@ -185,6 +196,64 @@ export default function ContratoEditor({
       window.location.assign(`https://wa.me/${tel.startsWith("55") ? tel : `55${tel}`}?text=${encodeURIComponent(msg)}`);
     });
 
+  // assinatura online: gera o link único e manda para o cliente pelo WhatsApp (ou copia)
+  const obterLink = async (): Promise<string | null> => {
+    if (!(await gravar())) return null;
+    const r = await gerarLinkAssinatura(id);
+    if (r.error || !r.url) {
+      toast(r.error ?? "Não foi possível gerar o link", "erro");
+      return null;
+    }
+    setLink(r.url);
+    if (status === "rascunho") setStatus("enviado");
+    return r.url;
+  };
+
+  const enviarParaAssinar = () =>
+    iniciar(async () => {
+      const url = await obterLink();
+      if (!url) return;
+      const tel = dados.clienteWhatsapp.replace(/\D/g, "");
+      const primeiro = dados.clienteNome.split(" ")[0];
+      const msg = `Olá${primeiro ? `, ${primeiro}` : ""}! Segue o contrato do seu evento para você conferir e assinar online (leva 1 minuto): ${url}\nVocê vai precisar do seu CPF e de um código que enviaremos para este WhatsApp.\n${empresa.nomeFantasia}`;
+      if (tel.length < 10) {
+        await navigator.clipboard?.writeText(url).catch(() => {});
+        toast("Link copiado. Cole na conversa com o cliente (preencha o WhatsApp dele para abrir direto)");
+        return;
+      }
+      window.location.assign(`https://wa.me/${tel.startsWith("55") ? tel : `55${tel}`}?text=${encodeURIComponent(msg)}`);
+    });
+
+  const copiarLink = () =>
+    iniciar(async () => {
+      const url = link ?? (await obterLink());
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Link de assinatura copiado");
+      } catch {
+        toast("Não foi possível copiar", "erro");
+      }
+    });
+
+  const darCodigo = () =>
+    iniciar(async () => {
+      const r = await gerarCodigoManual(id);
+      if (r.error || !r.codigo) toast(r.error ?? "Não foi possível gerar o código", "erro");
+      else setCodigoManual(r.codigo);
+    });
+
+  const desativarLink = () =>
+    iniciar(async () => {
+      if (!window.confirm("Desativar o link? O cliente não conseguirá mais abrir o contrato por ele.")) return;
+      const r = await cancelarLinkAssinatura(id);
+      if (r?.error) toast(r.error, "erro");
+      else {
+        setLink(null);
+        toast("Link desativado");
+      }
+    });
+
   const copiarTexto = async () => {
     const valores = valoresDosCampos(dados, empresa);
     const corpo = clausulas
@@ -223,19 +292,41 @@ export default function ContratoEditor({
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={salvar} disabled={pendente} className={buttonClass("primary", "sm")}>
-          {pendente ? "Salvando..." : sujo ? "Salvar alterações" : "Salvar"}
-        </button>
+        {!travado && (
+          <button type="button" onClick={salvar} disabled={pendente} className={buttonClass("primary", "sm")}>
+            {pendente ? "Salvando..." : sujo ? "Salvar alterações" : "Salvar"}
+          </button>
+        )}
+        {!travado && (
+          <button type="button" onClick={enviarParaAssinar} disabled={pendente} className={buttonClass("whatsapp", "sm")}>
+            <Icon name="chat" className="h-4 w-4" /> Enviar para assinar online
+          </button>
+        )}
+        {!travado && link && (
+          <>
+            <button type="button" onClick={copiarLink} disabled={pendente} className={buttonClass("ghost", "sm")}>
+              <Icon name="copy" className="h-4 w-4" /> Copiar link
+            </button>
+            <button type="button" onClick={desativarLink} disabled={pendente} className={buttonClass("ghost", "sm")}>
+              Desativar link
+            </button>
+            <button type="button" onClick={darCodigo} disabled={pendente} className={buttonClass("ghost", "sm")}>
+              Gerar código para o cliente
+            </button>
+          </>
+        )}
         <button type="button" onClick={baixarPdf} disabled={pendente} className={buttonClass("secondary", "sm")}>
           <Icon name="download" className="h-4 w-4" /> Baixar PDF
         </button>
-        <button type="button" onClick={enviarWhatsapp} disabled={pendente} className={buttonClass("whatsapp", "sm")}>
-          <Icon name="chat" className="h-4 w-4" /> Enviar pelo WhatsApp
-        </button>
+        {!travado && (
+          <button type="button" onClick={enviarWhatsapp} disabled={pendente} className={buttonClass("secondary", "sm")}>
+            <Icon name="chat" className="h-4 w-4" /> Enviar PDF pelo WhatsApp
+          </button>
+        )}
         <button type="button" onClick={copiarTexto} className={buttonClass("ghost", "sm")}>
           <Icon name="copy" className="h-4 w-4" /> Copiar texto
         </button>
-        {nomeModelo === null ? (
+        {travado ? null : nomeModelo === null ? (
           <button type="button" onClick={() => setNomeModelo(titulo)} className={buttonClass("ghost", "sm")}>
             Salvar como meu modelo
           </button>
@@ -256,6 +347,7 @@ export default function ContratoEditor({
             </button>
           </span>
         )}
+        {!travado && (
         <span className="ml-auto flex items-center gap-2 text-[12.5px] text-muted">
           <label htmlFor="contrato-status" className="font-bold">
             Status
@@ -273,11 +365,41 @@ export default function ContratoEditor({
             ))}
           </select>
         </span>
+        )}
       </div>
+      {travado && (
+        <p className="mb-4 rounded-lg border border-ok bg-ok-soft px-4 py-3 text-[13.5px] font-semibold text-ok">
+          Contrato assinado por {assinadoPor} em {assinadoEmTexto}. Ele não pode mais ser alterado. O PDF já sai com a folha de assinatura.
+        </p>
+      )}
+      {!travado && link && (
+        <div className="mb-4 flex flex-col gap-2 text-[12.5px] text-muted">
+          <p>
+            Link de assinatura ativo (vale 7 dias). O cliente precisa do <b>código</b> (enviado automaticamente ao WhatsApp ou e-mail do contrato) e do <b>CPF</b> para abrir e assinar. Se você mudar o contrato, ele vê a versão nova.
+          </p>
+          {codigoManual && (
+            <p className="rounded-lg border border-border bg-surface px-4 py-3 text-[13px] text-text">
+              Código para passar ao cliente: <b className="text-[18px] tracking-[0.2em]">{codigoManual}</b> (vale 24 horas). Use só se o envio automático falhar: a assinatura fica registrada como &quot;código informado pela contratada&quot;.
+            </p>
+          )}
+        </div>
+      )}
+      {eventos.length > 0 && (
+        <details className="mb-4 text-[12.5px] text-muted">
+          <summary className="cursor-pointer font-bold">Histórico de acesso ao link</summary>
+          <ul className="mt-1 list-disc pl-5">
+            {eventos.map((e, i) => (
+              <li key={i}>
+                {e.quando}: {e.rotulo}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {sujo && <p className="mb-3 text-[12.5px] font-semibold text-note-text">Você tem alterações não salvas.</p>}
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <div className="flex w-full flex-col gap-4 xl:max-w-[520px]">
+        <fieldset disabled={travado} className="flex w-full min-w-0 flex-col gap-4 border-0 p-0 xl:max-w-[520px]">
           <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
             <Campo rotulo="Nome do contrato (só você vê)">
               <input value={titulo} onChange={(e) => { setTitulo(e.target.value); setSujo(true); }} maxLength={180} className={INPUT} />
@@ -297,6 +419,9 @@ export default function ContratoEditor({
                 <input value={dados.clienteWhatsapp} onChange={(e) => mudarDados("clienteWhatsapp", e.target.value)} maxLength={30} inputMode="tel" className={INPUT} placeholder="(21) 99999-0000" autoComplete="off" />
               </Campo>
             </div>
+            <Campo rotulo="E-mail do cliente (para receber o código de assinatura)">
+              <input type="email" value={dados.clienteEmail} onChange={(e) => mudarDados("clienteEmail", e.target.value)} maxLength={160} className={INPUT} placeholder="cliente@email.com" autoComplete="off" />
+            </Campo>
             <Campo rotulo="Endereço do cliente (opcional)">
               <input value={dados.clienteEndereco} onChange={(e) => mudarDados("clienteEndereco", e.target.value)} maxLength={300} className={INPUT} autoComplete="off" />
             </Campo>
@@ -410,7 +535,7 @@ export default function ContratoEditor({
               );
             })}
           </section>
-        </div>
+        </fieldset>
 
         <div className="min-w-0 flex-1 rounded-xl bg-surface-alt p-3 sm:p-5">
           <ContratoDocumento empresa={empresa} dados={dados} clausulas={clausulas} categoria={categoria} hoje={hoje} />

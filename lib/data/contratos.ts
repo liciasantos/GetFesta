@@ -1,4 +1,5 @@
 import { query, queryOne } from "@/lib/db";
+import { tokenValido, type AssinaturaContrato } from "@/lib/assinatura";
 import {
   DADOS_VAZIOS,
   LIMITE_CONTRATOS_GRATIS_MES,
@@ -88,6 +89,9 @@ export type ContratoCompleto = {
   status: StatusContrato;
   dados: DadosContrato;
   clausulas: Clausula[];
+  tokenAssinatura: string | null;
+  assinadoEm: Date | null;
+  assinatura: AssinaturaContrato | null;
 };
 
 export async function getContrato(id: string, empresaId: string): Promise<ContratoCompleto | null> {
@@ -99,9 +103,15 @@ export async function getContrato(id: string, empresaId: string): Promise<Contra
     status: string;
     dados: Partial<DadosContrato>;
     clausulas: Clausula[];
-  }>(`SELECT id, titulo, categoria, status, dados, clausulas FROM contratos WHERE id = $1 AND empresa_id = $2`, [id, empresaId]);
+    token_assinatura: string | null;
+    assinado_em: Date | null;
+    assinatura: AssinaturaContrato | null;
+  }>(`SELECT id, titulo, categoria, status, dados, clausulas, token_assinatura, assinado_em, assinatura FROM contratos WHERE id = $1 AND empresa_id = $2`, [id, empresaId]);
   if (!r) return null;
   return {
+    tokenAssinatura: r.token_assinatura,
+    assinadoEm: r.assinado_em,
+    assinatura: r.assinatura,
     id: r.id,
     titulo: r.titulo,
     categoria: r.categoria as CategoriaContrato,
@@ -146,4 +156,28 @@ export async function getUsoContratos(empresaId: string): Promise<UsoContratos> 
     limite: gratis ? LIMITE_CONTRATOS_GRATIS_MES : null,
     plano: assinatura?.nome ?? "Grátis",
   };
+}
+
+/** Contrato aberto pelo link de assinatura (o token é o acesso). Traz também os dados da empresa. */
+export type ContratoPublico = ContratoCompleto & { empresaId: string };
+
+export async function getContratoPorToken(token: string): Promise<{ contrato: ContratoPublico; empresa: DadosEmpresaContrato } | null> {
+  if (!tokenValido(token)) return null;
+  const r = await queryOne<{ id: string; empresa_id: string }>(`SELECT id, empresa_id FROM contratos
+      WHERE token_assinatura = $1 AND (assinado_em IS NOT NULL OR token_expira_em IS NULL OR token_expira_em > now())`, [token]);
+  if (!r) return null;
+  const [contrato, empresa] = await Promise.all([getContrato(r.id, r.empresa_id), getDadosEmpresaContrato(r.empresa_id)]);
+  if (!contrato || !empresa) return null;
+  return { contrato: { ...contrato, empresaId: r.empresa_id }, empresa };
+}
+
+export type EventoContrato = { tipo: string; ip: string | null; criadoEm: Date };
+
+export async function listEventosContrato(contratoId: string, empresaId: string): Promise<EventoContrato[]> {
+  const rows = await query<{ tipo: string; ip: string | null; criado_em: Date }>(
+    `SELECT e.tipo, e.ip, e.criado_em FROM contrato_eventos e JOIN contratos c ON c.id = e.contrato_id
+      WHERE e.contrato_id = $1 AND c.empresa_id = $2 ORDER BY e.criado_em DESC LIMIT 12`,
+    [contratoId, empresaId]
+  );
+  return rows.map((r) => ({ tipo: r.tipo, ip: r.ip, criadoEm: r.criado_em }));
 }

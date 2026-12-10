@@ -2,20 +2,10 @@ import { NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getContrato, getDadosEmpresaContrato } from "@/lib/data/contratos";
 import { gerarContratoPdf } from "@/lib/contrato-pdf";
+import { nomeArquivoContrato } from "@/lib/contrato-arquivo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function nomeArquivo(titulo: string, cliente: string) {
-  const base = `${titulo} ${cliente}`
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase()
-    .slice(0, 70);
-  return `${base || "contrato"}.pdf`;
-}
 
 /** Baixa o contrato em PDF. Só a empresa dona do contrato consegue. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -31,13 +21,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     dados: contrato.dados,
     clausulas: contrato.clausulas,
     categoria: contrato.categoria,
-    hoje: new Date(),
+    hoje: contrato.assinadoEm ?? new Date(),
+    assinatura: contrato.assinatura && contrato.assinadoEm ? { ...contrato.assinatura, assinadoEm: contrato.assinadoEm } : null,
   });
 
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${nomeArquivo(contrato.titulo, contrato.dados.clienteNome)}"`,
+      "Content-Disposition": `attachment; filename="${nomeArquivoContrato(contrato.titulo, contrato.dados.clienteNome)}"`,
       "Cache-Control": "private, no-store",
     },
   });
