@@ -79,14 +79,14 @@ export default async function SiteHeader() {
       <Link href="/produtos" className="hover:text-text">
         Produtos para festa
       </Link>
-      <Link href="/blog" className="hover:text-text">
-        Blog: Dicas
-      </Link>
       <Link href="/empresas" className="hover:text-text">
         Pra empresas
       </Link>
       <Link href="/profissionais" className="hover:text-text">
         Pra profissionais
+      </Link>
+      <Link href="/blog" className="hover:text-text">
+        Blog: Dicas
       </Link>
     </>
   );
@@ -115,8 +115,8 @@ export default async function SiteHeader() {
             <span className="lg:hidden">Produtos</span>
             <span className="hidden lg:inline">Produtos para festa</span>
           </Link>
-          {/* só no tablet: no desktop o blog já está no rodapé e na home */}
-          <Link href="/blog" className="hover:text-text lg:hidden">
+          {/* some só entre 1024 e 1279px, onde a barra já está cheia */}
+          <Link href="/blog" className="hover:text-text lg:max-xl:hidden">
             Blog: Dicas
           </Link>
           <AtendeMenu />
@@ -126,7 +126,7 @@ export default async function SiteHeader() {
                 <Link href="/entrar" className="rounded-lg px-2 py-1.5 text-[13px] font-extrabold text-text hover:bg-surface-alt">
                   Entrar
                 </Link>
-                <Link href="/cadastro" className={`${buttonClass("ghost", "sm")} max-lg:hidden`}>
+                <Link href="/cadastro" className={`${buttonClass("ghost", "sm")} max-xl:hidden`}>
                   Cadastre-se
                 </Link>
               </>
