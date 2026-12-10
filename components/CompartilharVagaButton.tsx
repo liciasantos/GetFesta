@@ -3,6 +3,7 @@
 import { buttonClass } from "@/components/ui";
 import { registrarCompartilhamentoVaga } from "@/lib/actions/moedas";
 import { toast } from "@/lib/toast";
+import { abrirLinkExterno } from "@/lib/abrir-link";
 
 /** Moeda por compartilhar (só quem participa ganha; o servidor aplica os limites). */
 async function contarMoeda(vagaId: string) {
@@ -49,7 +50,7 @@ export default function CompartilharVagaButton({
     // sem suporte a compartilhamento nativo (a maioria dos desktops) -
     // abre direto o WhatsApp com a mensagem pronta (wa.me sem número deixa
     // a pessoa escolher com quem falar, ver https://faq.whatsapp.com).
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    abrirLinkExterno(`https://wa.me/?text=${encodeURIComponent(texto)}`);
     void contarMoeda(vagaId);
   }
 

@@ -39,6 +39,21 @@ export default function DadosEmpresaForm({ dados }: { dados: DadosEmpresaContrat
           <input name="foro" defaultValue={dados.foro} maxLength={120} placeholder="Ex: Araruama, RJ" className={INPUT} autoComplete="off" />
         </label>
       </div>
+      <p className="-mb-1 mt-1 text-[11px] font-bold uppercase text-muted-2">Contato no topo do contrato</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="flex flex-col gap-1">
+          <span className={LABEL}>Instagram</span>
+          <input name="instagram" defaultValue={dados.instagram} maxLength={100} placeholder="@suaempresa" className={INPUT} autoComplete="off" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={LABEL}>Site</span>
+          <input name="site" defaultValue={dados.site} maxLength={150} placeholder="www.suaempresa.com.br" className={INPUT} autoComplete="off" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={LABEL}>Telefone</span>
+          <input name="telefone" defaultValue={dados.telefone} maxLength={20} placeholder="(21) 99999-0000" className={INPUT} autoComplete="off" />
+        </label>
+      </div>
       <label className="flex flex-col gap-1">
         <span className={LABEL}>Dados para pagamento</span>
         <textarea

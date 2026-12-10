@@ -46,6 +46,10 @@ export type DadosEmpresaContrato = {
   representante: string;
   pagamentoInfo: string;
   foro: string;
+  /** contato que aparece no topo do contrato (cai no perfil da empresa se vazio) */
+  instagram: string;
+  site: string;
+  telefone: string;
 };
 
 export const STATUS_CONTRATO = {
@@ -390,4 +394,17 @@ const MODELOS: Record<CategoriaContrato, ClausulaBase[]> = {
 
 export function clausulasDoModelo(categoria: CategoriaContrato): Clausula[] {
   return MODELOS[categoria].map((c) => ({ ...c, id: novoIdClausula() }));
+}
+
+/** Aviso discreto no rodapé de todo contrato gerado: a GetFesta é só a ferramenta
+ * (não é parte, não dá assessoria jurídica e não responde pelo conteúdo). */
+export const AVISO_GETFESTA =
+  "Documento elaborado e enviado por meio da plataforma GetFesta (getfesta.com.br), que atua somente como ferramenta de apoio. A GetFesta não é parte deste contrato, não presta assessoria jurídica e não se responsabiliza por seu conteúdo, validade ou cumprimento, que são de responsabilidade exclusiva das partes.";
+
+/** Telefone brasileiro legível: 21987650099 -> (21) 98765-0099. Outros formatos ficam como estão. */
+export function formatarTelefone(v: string): string {
+  const d = v.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return v.trim();
 }

@@ -98,7 +98,7 @@ export default async function AdminMoedasPage() {
       <section className="mt-6 rounded-xl border border-border bg-surface p-5">
         <h2 className="text-[16px] font-extrabold">Posts do Instagram para aprovar ({posts.length})</h2>
         <p className="text-[12.5px] text-muted">
-          Confira: post público, marca @getfesta.com.br, usa #parceria e fala do GetFesta. Aprovado aqui, as moedas entram na hora.
+          Confira: post público, marca @getfesta, usa #parceria e fala do GetFesta. Aprovado aqui, as moedas entram na hora.
         </p>
         {posts.length === 0 && <p className="mt-3 text-[13px] text-muted">Nenhum post na fila.</p>}
         <ul className="mt-3 space-y-3">

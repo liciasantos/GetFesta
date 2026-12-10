@@ -260,6 +260,13 @@ export async function alternarSeloVerificado(empresaId: string): Promise<SimpleA
   const session = await requireAdmin();
   if (!session) return { error: "Sessão inválida." };
 
+  const atual = await queryOne<{ selo_verificado: boolean; logo_url: string | null }>(
+    `SELECT selo_verificado, logo_url FROM empresas WHERE usuario_id = $1`,
+    [empresaId]
+  );
+  if (!atual) return { error: "Empresa não encontrada." };
+  // regra: sem logo não há selo de verificado
+  if (!atual.selo_verificado && !atual.logo_url) return { error: "Esta empresa não tem logo, então não pode receber o selo de verificado." };
   await query(`UPDATE empresas SET selo_verificado = NOT selo_verificado WHERE usuario_id = $1`, [empresaId]);
   revalidatePath("/admin/empresas");
   revalidatePath(`/empresa/${empresaId}`);

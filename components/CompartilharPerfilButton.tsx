@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonClass } from "@/components/ui";
+import { abrirLinkExterno } from "@/lib/abrir-link";
 
 /** Mesmo padrão de compartilhamento do CompartilharVagaButton, só que pro
  * link do perfil público da própria empresa (usado no "Acesso rápido" do
@@ -20,7 +21,7 @@ export default function CompartilharPerfilButton({ empresaSlug, nomeFantasia }: 
       }
     }
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    abrirLinkExterno(`https://wa.me/?text=${encodeURIComponent(texto)}`);
   }
 
   return (

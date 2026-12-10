@@ -30,6 +30,9 @@ const dadosEmpresaSchema = z.object({
   representante: texto(120),
   pagamentoInfo: texto(400),
   foro: texto(120),
+  instagram: texto(100),
+  site: texto(150),
+  telefone: texto(20),
 });
 
 export async function salvarDadosEmpresaContrato(
@@ -43,16 +46,20 @@ export async function salvarDadosEmpresaContrato(
     representante: formData.get("representante") ?? "",
     pagamentoInfo: formData.get("pagamentoInfo") ?? "",
     foro: formData.get("foro") ?? "",
+    instagram: formData.get("instagram") ?? "",
+    site: formData.get("site") ?? "",
+    telefone: formData.get("telefone") ?? "",
   });
   if (!parsed.success) return { error: "Algum campo passou do tamanho permitido." };
   const d = parsed.data;
   await query(
-    `INSERT INTO contrato_empresa_dados (empresa_id, endereco, representante, pagamento_info, foro, atualizado_em)
-     VALUES ($1,$2,$3,$4,$5, now())
+    `INSERT INTO contrato_empresa_dados (empresa_id, endereco, representante, pagamento_info, foro, instagram, site, telefone, atualizado_em)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now())
      ON CONFLICT (empresa_id) DO UPDATE
        SET endereco = EXCLUDED.endereco, representante = EXCLUDED.representante,
-           pagamento_info = EXCLUDED.pagamento_info, foro = EXCLUDED.foro, atualizado_em = now()`,
-    [session.usuarioId, d.endereco || null, d.representante || null, d.pagamentoInfo || null, d.foro || null]
+           pagamento_info = EXCLUDED.pagamento_info, foro = EXCLUDED.foro,
+           instagram = EXCLUDED.instagram, site = EXCLUDED.site, telefone = EXCLUDED.telefone, atualizado_em = now()`,
+    [session.usuarioId, d.endereco || null, d.representante || null, d.pagamentoInfo || null, d.foro || null, d.instagram || null, d.site || null, d.telefone || null]
   );
   revalidatePath("/painel/contratos");
   return { ok: true };

@@ -53,7 +53,7 @@ export const PREMIOS_TRIMESTRE = {
   quantosBrinde: 3,
 };
 
-export const ARROBA_INSTAGRAM = "@getfesta.com.br";
+export const ARROBA_INSTAGRAM = "@getfesta";
 export const HASHTAG_PARCERIA = "#parceria";
 
 export type Periodo = {

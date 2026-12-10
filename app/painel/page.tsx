@@ -18,6 +18,7 @@ import { getPainelHeaderInfo } from "@/lib/data/empresas";
 import { getPosicaoEmpresa } from "@/lib/data/ranking";
 import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
 import ContratosDestaque from "@/components/painel/ContratosDestaque";
+import AlertaSemFoto from "@/components/AlertaSemFoto";
 import { listPedidosCompativeis } from "@/lib/data/pedidos";
 import { getConfiguracoesSite, CONFIG_CONTATO_WHATSAPP } from "@/lib/data/config";
 import { Badge, buttonClass } from "@/components/ui";
@@ -116,6 +117,17 @@ export default async function PainelPage() {
         {/* a partir do lg: o cabeçalho vira só o saudação (nav e ver-perfil já
             estão na sidebar/coluna direita) */}
         <h1 className="mb-4 hidden text-xl font-extrabold lg:block">{nomeFantasia ?? "Seu painel"}</h1>
+
+        {!header?.logoUrl && (
+          <AlertaSemFoto
+            tipo="empresa"
+            acao={
+              <Link href="/painel/perfil" className={buttonClass("primary", "sm")}>
+                Adicionar logo
+              </Link>
+            }
+          />
+        )}
 
         <PremioMoedasCard usuarioId={session.usuarioId} />
 

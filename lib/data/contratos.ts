@@ -19,9 +19,15 @@ export async function getDadosEmpresaContrato(empresaId: string): Promise<DadosE
     representante: string | null;
     pagamento_info: string | null;
     foro: string | null;
+    instagram: string | null;
+    site: string | null;
+    telefone: string | null;
   }>(
     `SELECT e.razao_social, e.nome_fantasia, e.cnpj, e.logo_url,
-            d.endereco, d.representante, d.pagamento_info, d.foro
+            d.endereco, d.representante, d.pagamento_info, d.foro,
+            COALESCE(NULLIF(d.instagram, ''), e.instagram) AS instagram,
+            d.site,
+            COALESCE(NULLIF(d.telefone, ''), e.telefone_contato) AS telefone
        FROM empresas e
        LEFT JOIN contrato_empresa_dados d ON d.empresa_id = e.usuario_id
       WHERE e.usuario_id = $1`,
@@ -37,6 +43,9 @@ export async function getDadosEmpresaContrato(empresaId: string): Promise<DadosE
     representante: r.representante ?? "",
     pagamentoInfo: r.pagamento_info ?? "",
     foro: r.foro ?? "",
+    instagram: r.instagram ?? "",
+    site: r.site ?? "",
+    telefone: r.telefone ?? "",
   };
 }
 

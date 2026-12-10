@@ -43,6 +43,7 @@ import PerfilProfissionalMobileHeader from "@/components/PerfilProfissionalMobil
 import ProfissionalPainelSidebar from "@/components/painel/ProfissionalPainelSidebar";
 import Link from "next/link";
 import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
+import AlertaSemFoto from "@/components/AlertaSemFoto";
 
 export const dynamic = "force-dynamic";
 const VAGAS_CONCLUIDAS_RESUMO = 5;
@@ -268,6 +269,7 @@ export default async function PerfilProfissionalPage({
 
       <TabSection tab="inicio">
         <div className="mt-5">
+          {!perfil.foto_perfil_url && <AlertaSemFoto tipo="profissional" acao={<TabShortcutButton tabId="perfil" label="Adicionar minha foto" />} />}
           <PremioMoedasCard usuarioId={session.usuarioId} />
         </div>
         <InicioProfissional

@@ -23,7 +23,7 @@ import {
 } from "@/lib/data/config";
 import { getSession } from "@/lib/auth";
 import { hexToRgba } from "@/lib/color";
-import { PLANOS_BENEFICIOS, formatPrecoPlano } from "@/lib/planos-beneficios";
+import { PLANOS_BENEFICIOS, beneficioContratosDoPlano, ehNovidade, formatPrecoPlano } from "@/lib/planos-beneficios";
 import { Badge, PlaceholderImg, buttonClass } from "@/components/ui";
 import Hero from "@/components/HeroBannerCarousel";
 import HeroCinema from "@/components/home/HeroCinema";
@@ -368,10 +368,15 @@ export default async function HomePage() {
                   {!gratis && <span className="text-[12px] text-muted">/mês</span>}
                 </div>
                 <ul className="mt-5 flex flex-col gap-2.5 text-[12.5px] leading-relaxed">
-                  {[...p.beneficios, beneficioPermutaDoPlano(p.nome, permuta)].filter((b): b is string => !!b).map((b) => (
+                  {[...p.beneficios, beneficioPermutaDoPlano(p.nome, permuta), beneficioContratosDoPlano(p.nome)].filter((b): b is string => !!b).map((b) => (
                     <li key={b} className="flex items-start gap-2">
                       <span className="mt-0.5 text-ok">✓</span>
-                      <span>{b}</span>
+                      <span>
+                        {b}
+                        {ehNovidade(b) && (
+                          <span className="ml-1.5 rounded-full bg-gold-soft px-1.5 py-0.5 align-middle text-[9.5px] font-bold uppercase text-[#8a6300]">Novo</span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>

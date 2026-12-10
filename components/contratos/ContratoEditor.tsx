@@ -130,13 +130,18 @@ export default function ContratoEditor({
       if (await gravar()) toast("Contrato salvo");
     });
 
+  // PDF real gerado no servidor: baixa o arquivo direto (no computador e no app instalado),
+  // sem passar pela janela de impressão do navegador.
   const baixarPdf = () =>
     iniciar(async () => {
       if (!(await gravar())) return;
-      const tituloAntigo = document.title;
-      document.title = titulo || "Contrato";
-      window.print();
-      document.title = tituloAntigo;
+      const a = document.createElement("a");
+      a.href = `/api/contratos/${id}/pdf`;
+      a.download = "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("Gerando o PDF do contrato...");
     });
 
   const enviarWhatsapp = () =>
@@ -151,11 +156,33 @@ export default function ContratoEditor({
       const msg = `Olá${dados.clienteNome ? `, ${dados.clienteNome.split(" ")[0]}` : ""}! Segue o contrato do seu evento${
         valores.data_evento ? ` do dia ${valores.data_evento}` : ""
       }. Vou enviar o PDF em seguida para você conferir e assinar. ${empresa.nomeFantasia}`;
-      window.open(`https://wa.me/${tel.startsWith("55") ? tel : `55${tel}`}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-      if (status === "rascunho") {
-        const r = await mudarStatusContrato(id, "enviado");
-        if (!r?.error) setStatus("enviado");
+      const marcarEnviado = async () => {
+        if (status === "rascunho") {
+          const r = await mudarStatusContrato(id, "enviado");
+          if (!r?.error) setStatus("enviado");
+        }
+      };
+
+      // 1) celular/app instalado: abre a folha de compartilhamento já com o PDF anexado
+      try {
+        const resp = await fetch(`/api/contratos/${id}/pdf`);
+        if (resp.ok) {
+          const arquivo = new File([await resp.blob()], "contrato.pdf", { type: "application/pdf" });
+          if (navigator.canShare?.({ files: [arquivo] })) {
+            await navigator.share({ files: [arquivo], text: msg });
+            await marcarEnviado();
+            return;
+          }
+        }
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return; // a pessoa fechou a folha
       }
+
+      // 2) sem compartilhamento de arquivo: abre o WhatsApp do cliente com a mensagem.
+      // Navegação direta (não window.open): no app instalado (PWA) o window.open depois de
+      // um passo assíncrono é bloqueado e o botão parecia não fazer nada.
+      await marcarEnviado();
+      window.location.assign(`https://wa.me/${tel.startsWith("55") ? tel : `55${tel}`}?text=${encodeURIComponent(msg)}`);
     });
 
   const copiarTexto = async () => {
@@ -195,15 +222,6 @@ export default function ContratoEditor({
 
   return (
     <>
-      <style>{`
-        @media print {
-          @page { margin: 18mm; }
-          body * { visibility: hidden !important; }
-          .contrato-doc, .contrato-doc * { visibility: visible !important; }
-          .contrato-doc { position: absolute; left: 0; top: 0; width: 100%; }
-        }
-      `}</style>
-
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <button type="button" onClick={salvar} disabled={pendente} className={buttonClass("primary", "sm")}>
           {pendente ? "Salvando..." : sujo ? "Salvar alterações" : "Salvar"}

@@ -1,3 +1,5 @@
+import { LIMITE_CONTRATOS_GRATIS_MES } from "@/lib/contratos";
+
 /** Nome/destaque/beneficios de cada plano de empresa pra exibicao (home e tela
  * de resumo da contratacao). O preco vem do banco (planos.valor_mensal) - ver
  * lib/data/painel.ts:listPlanosEmpresa - pra nao duplicar o valor em dois
@@ -28,4 +30,17 @@ export function formatPrecoPlano(valor: number): string {
   if (valor === 0) return "R$ 0";
   const numero = Number.isInteger(valor) ? String(valor) : valor.toFixed(2).replace(".", ",");
   return `R$ ${numero}`;
+}
+
+/** Contratos com a logo da empresa (novidade): Grátis tem limite por mês, planos pagos não. */
+export function beneficioContratosDoPlano(nomePlano: string): string {
+  if (nomePlano === "Grátis") {
+    return `Contratos com a sua logo, em PDF: até ${LIMITE_CONTRATOS_GRATIS_MES} por mês`;
+  }
+  return "Contratos com a sua logo, em PDF: sem limite";
+}
+
+/** Recursos novos ganham a etiqueta "Novo" na lista de benefícios. */
+export function ehNovidade(beneficio: string): boolean {
+  return beneficio.startsWith("Permuta") || beneficio.startsWith("Contratos");
 }
