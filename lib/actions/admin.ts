@@ -17,7 +17,8 @@ import {
   marcarAssinaturaPagaSchema,
   trocarPlanoManualSchema,
 } from "@/lib/validators";
-import { gerarSlugUnicoEmpresa, gerarSlugUnicoProdutoAfiliado } from "@/lib/slug";
+import { gerarSlugUnicoEmpresa, gerarSlugUnicoProdutoAfiliado, gerarSlugUnicoProfissional } from "@/lib/slug";
+import { sendEmail } from "@/lib/email";
 import { validarCnpjDaEmpresa } from "@/lib/cnpj-validacao";
 
 async function requireAdmin() {
@@ -405,6 +406,102 @@ export async function removerCliente(clienteId: string): Promise<SimpleActionRes
 
   revalidatePath("/admin/clientes");
   revalidatePath("/");
+  return { ok: true };
+}
+
+/** Converte uma conta de cliente em profissional (cadastro feito no tipo
+ * errado). So o admin faz isso, pelo painel /admin/clientes.
+ * Mantem login, senha, telefone, nome, CPF, bairro, foto e moedas. Apaga o que
+ * so faz sentido pra cliente (avaliacoes, conversas, presencas em eventos) e
+ * solta os pedidos publicados (ficam sem vinculo, como em removerCliente).
+ * O perfil nasce sem funcoes, entao nao aparece nas buscas das empresas ate o
+ * profissional completar o cadastro. Registra um retrato em conversoes_conta. */
+export async function converterClienteEmProfissional(clienteId: string): Promise<SimpleActionResult> {
+  const session = await requireAdmin();
+  if (!session) return { error: "Sessão inválida." };
+
+  const cliente = await queryOne<{
+    nome: string;
+    email: string | null;
+    foto_url: string | null;
+    cpf: string | null;
+    cnpj: string | null;
+    tipo_pessoa: string;
+    cidade_id: number | null;
+    bairro_id: number | null;
+  }>(
+    `SELECT c.nome, u.email, c.foto_url, c.cpf, c.cnpj, c.tipo_pessoa, c.cidade_id, c.bairro_id
+       FROM clientes c JOIN usuarios u ON u.id = c.usuario_id
+      WHERE c.usuario_id = $1 AND u.tipo = 'cliente'`,
+    [clienteId]
+  );
+  if (!cliente) return { error: "Cliente não encontrado (ou a conta já foi convertida)." };
+
+  if (cliente.cpf) {
+    const cpfEmUso = await queryOne(
+      `SELECT usuario_id FROM profissionais WHERE cpf IS NOT NULL AND regexp_replace(cpf, '\\D', '', 'g') = regexp_replace($1, '\\D', '', 'g')`,
+      [cliente.cpf]
+    );
+    if (cpfEmUso) return { error: "Esse CPF já está cadastrado em outro profissional. Resolva o duplicado antes de converter." };
+  }
+
+  const slug = await gerarSlugUnicoProfissional(cliente.nome);
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const contagens = await client.query<{ pedidos: number; conversas: number; avaliacoes: number; avaliacoes_cliente: number; rsvps: number }>(
+      `SELECT (SELECT COUNT(*)::int FROM pedidos WHERE cliente_id = $1) AS pedidos,
+              (SELECT COUNT(*)::int FROM conversas WHERE cliente_id = $1) AS conversas,
+              (SELECT COUNT(*)::int FROM avaliacoes WHERE cliente_id = $1) AS avaliacoes,
+              (SELECT COUNT(*)::int FROM avaliacoes_cliente WHERE cliente_id = $1) AS avaliacoes_cliente,
+              (SELECT COUNT(*)::int FROM eventos_rsvp WHERE cliente_id = $1) AS rsvps`,
+      [clienteId]
+    );
+    await client.query(`DELETE FROM avaliacoes WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`DELETE FROM avaliacoes_cliente WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`DELETE FROM eventos_rsvp WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`DELETE FROM conversas WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`UPDATE pedidos SET cliente_id = NULL WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`DELETE FROM clientes WHERE usuario_id = $1`, [clienteId]);
+    await client.query(`UPDATE usuarios SET tipo = 'profissional', atualizado_em = now() WHERE id = $1`, [clienteId]);
+    await client.query(
+      `INSERT INTO profissionais (usuario_id, slug, nome, foto_perfil_url, bairro_id, cpf, pessoa_juridica, cnpj, portfolio_liberado_gratis)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
+      [
+        clienteId,
+        slug,
+        cliente.nome,
+        cliente.foto_url,
+        cliente.bairro_id,
+        cliente.cpf,
+        cliente.tipo_pessoa === "juridica",
+        cliente.tipo_pessoa === "juridica" ? cliente.cnpj : null,
+      ]
+    );
+    await client.query(
+      `INSERT INTO conversoes_conta (usuario_id, de_tipo, para_tipo, admin_id, dados) VALUES ($1,'cliente','profissional',$2,$3)`,
+      [clienteId, session.usuarioId, JSON.stringify({ nome: cliente.nome, cpf: cliente.cpf, cidade_id: cliente.cidade_id, bairro_id: cliente.bairro_id, removido: contagens.rows[0] })]
+    );
+    await client.query("COMMIT");
+  } catch {
+    await client.query("ROLLBACK");
+    return { error: "Não foi possível converter — a conta ainda tem vínculos em outras áreas do sistema. Nada foi alterado." };
+  } finally {
+    client.release();
+  }
+
+  if (cliente.email) {
+    const primeiroNome = cliente.nome.split(" ")[0];
+    await sendEmail({
+      to: cliente.email,
+      subject: "Sua conta na GetFesta agora é de profissional",
+      html: `<p>Olá, ${primeiroNome}!</p><p>Ajustamos o seu cadastro na GetFesta: sua conta agora é de <strong>profissional</strong>. Entre normalmente com o mesmo e-mail e senha e complete o seu perfil (funções, bairro e fotos) para aparecer para as empresas.</p><p>Se não foi isso que você pediu, é só responder este e-mail.</p>`,
+    });
+  }
+
+  revalidatePath("/admin/clientes");
+  revalidatePath("/admin/profissionais");
   return { ok: true };
 }
 

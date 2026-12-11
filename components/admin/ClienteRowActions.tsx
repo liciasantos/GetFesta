@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { alternarBanidoCliente, removerCliente } from "@/lib/actions/admin";
+import { alternarBanidoCliente, removerCliente, converterClienteEmProfissional } from "@/lib/actions/admin";
 
 export default function ClienteRowActions({
   clienteId,
@@ -39,6 +39,22 @@ export default function ClienteRowActions({
         }`}
       >
         {banido ? "✓ Banido — clique pra reativar" : "Banir cliente"}
+      </button>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => {
+          if (
+            window.confirm(
+              `Converter "${nome}" em PROFISSIONAL?\n\nMantém e-mail, senha, CPF, foto e moedas. Apaga as avaliações e conversas dessa conta como cliente, e os pedidos publicados ficam sem vínculo com ela. O perfil nasce sem funções (não aparece nas buscas) até a pessoa completar o cadastro. Ela receberá um e-mail avisando. Não pode ser desfeito.`
+            )
+          ) {
+            run(() => converterClienteEmProfissional(clienteId));
+          }
+        }}
+        className="rounded-md border border-border-strong px-2.5 py-1 text-[11.5px] font-bold hover:bg-surface-alt disabled:opacity-50"
+      >
+        Converter em profissional
       </button>
       <button
         type="button"

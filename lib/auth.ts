@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
+import { queryOne } from "@/lib/db";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
@@ -63,7 +65,22 @@ export async function destroySession() {
 /** Le a sessao atual a partir do cookie (server components, route handlers, actions) */
 export async function getSession(): Promise<SessionPayload | null> {
   const store = await cookies();
-  return decodeSession(store.get(COOKIE_NAME)?.value);
+  return validarContraBanco(decodeSession(store.get(COOKIE_NAME)?.value));
+}
+
+/** O cookie guarda o tipo da conta, mas o admin pode converter a conta
+ * (ex.: cliente -> profissional). Confere o tipo no banco (1 consulta por
+ * usuario, deduplicada na mesma requisicao) e usa o valor atual; se a conta
+ * nao existir mais, a sessao deixa de valer. */
+const tipoAtualDoUsuario = cache(async (usuarioId: string) =>
+  queryOne<{ tipo: SessionPayload["tipo"] }>(`SELECT tipo FROM usuarios WHERE id = $1`, [usuarioId])
+);
+
+async function validarContraBanco(session: SessionPayload | null): Promise<SessionPayload | null> {
+  if (!session) return null;
+  const atual = await tipoAtualDoUsuario(session.usuarioId);
+  if (!atual) return null;
+  return atual.tipo === session.tipo ? session : { ...session, tipo: atual.tipo };
 }
 
 export async function hashPassword(senha: string): Promise<string> {
