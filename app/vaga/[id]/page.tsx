@@ -86,7 +86,7 @@ export default async function VagaPublicaPage({ params }: { params: Promise<{ id
         </p>
         <p className="mt-1 text-[12.5px] text-muted">Gênero desejado: {SEXO_LABEL[vaga.sexo_desejado] ?? vaga.sexo_desejado}</p>
 
-        <p className="mt-3 text-[13px] leading-relaxed">{vaga.descricao}</p>
+        <p className="mt-3 whitespace-pre-line break-words text-[13px] leading-relaxed">{vaga.descricao}</p>
 
         {endereco ? (
           <EnderecoEvento endereco={endereco.endereco} instrucoes={endereco.endereco_instrucoes} />

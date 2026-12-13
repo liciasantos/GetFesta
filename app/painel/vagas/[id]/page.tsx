@@ -71,7 +71,7 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
           {vaga.bairro_nome ?? vaga.cidade_nome} · {formatDateBR(vaga.data_evento)} · {periodoVaga(vaga.hora_inicio, Number(vaga.duracao_horas))} ·{" "}
           {vaga.valor ? formatCurrencyBRL(vaga.valor) : "a combinar"}
         </p>
-        <p className="mt-2 text-[13px] leading-relaxed">{vaga.descricao}</p>
+        <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed">{vaga.descricao}</p>
 
         <div className="mt-3">
           <CompartilharVagaButton

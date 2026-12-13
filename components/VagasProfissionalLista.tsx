@@ -395,7 +395,7 @@ export default function VagasProfissionalLista({ vagas, hoje }: { vagas: VagaPro
               )}
             </div>
 
-            <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-muted">{v.descricao}</p>
+            <p className="mt-3 max-w-2xl whitespace-pre-line break-words text-[13.5px] leading-relaxed text-muted">{v.descricao}</p>
 
             <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span className="text-[12px] text-muted">Publicada em {dataCurta(v.criado_em)}</span>
