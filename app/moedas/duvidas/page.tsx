@@ -28,7 +28,7 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: "Como eu ganho moedas?",
-    r: `Indicando pessoas pelo seu link (${MOEDAS.indicacaoCadastro} moedas quando ela confirma o e-mail e mais ${MOEDAS.indicacaoAtivacao} quando usa a plataforma de verdade), postando no Instagram marcando ${ARROBA_INSTAGRAM} com ${HASHTAG_PARCERIA} (${MOEDAS.postInstagram} moedas por post aprovado) compartilhando vagas de profissionais (${MOEDAS.compartilharVaga} moeda por vaga diferente, até ${LIMITES.vagasPorDia} por dia, para empresas e profissionais) e lendo ou compartilhando artigos do blog (${MOEDAS.lerArtigo} moeda por artigo lido por ${LIMITES.leituraSegundos} segundos com rolagem e ${MOEDAS.compartilharArtigo} por artigo compartilhado, uma vez por artigo).`,
+    r: `Indicando pessoas pelo seu link (${MOEDAS.indicacaoCadastro} moedas quando ela confirma o e-mail e mais ${MOEDAS.indicacaoAtivacao} quando usa a plataforma de verdade), postando no Instagram marcando ${ARROBA_INSTAGRAM} com ${HASHTAG_PARCERIA} (${MOEDAS.postInstagram} moedas por post aprovado) compartilhando vagas de profissionais (${MOEDAS.compartilharVaga} moeda por vaga diferente, até ${LIMITES.vagasPorDia} por dia, para empresas e profissionais) concluindo vagas (selecionado, evento realizado e feedback da empresa enviado: o profissional ganha ${MOEDAS.selecionadoVaga} por ser escolhido, ${MOEDAS.feedbackRecebido} por receber o feedback e ${MOEDAS.feedbackDado} por enviar o dele; a empresa ganha ${MOEDAS.feedbackDado} por feedback enviado; se a empresa não enviar o feedback, a moeda da seleção sai ${LIMITES.diasSelecaoSemFeedback} dias após o evento) e lendo ou compartilhando artigos do blog (${MOEDAS.lerArtigo} moeda por artigo lido por ${LIMITES.leituraSegundos} segundos com rolagem e ${MOEDAS.compartilharArtigo} por artigo compartilhado, uma vez por artigo).`,
   },
   {
     p: "Qual é o prêmio deste mês?",
@@ -56,7 +56,7 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: "Existe limite de moedas?",
-    r: `Existem tetos por mês para manter a disputa justa: até ${LIMITES.indicadosPorMes} indicações, ${LIMITES.vagasPorMes} vagas compartilhadas (${LIMITES.vagasPorDia} por dia) ${LIMITES.postsPorSemana} posts por semana e ${LIMITES.artigosPorMes} moedas de blog (${LIMITES.artigosPorDia} por dia).`,
+    r: `Existem tetos por mês para manter a disputa justa: até ${LIMITES.indicadosPorMes} indicações, ${LIMITES.vagasPorMes} vagas compartilhadas (${LIMITES.vagasPorDia} por dia) ${LIMITES.postsPorSemana} posts por semana ${LIMITES.selecoesPorMes} seleções em vagas, ${LIMITES.feedbacksPorMes} feedbacks e ${LIMITES.artigosPorMes} moedas de blog (${LIMITES.artigosPorDia} por dia).`,
   },
   {
     p: "Quem confere antes de entregar o prêmio?",

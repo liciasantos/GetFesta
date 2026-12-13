@@ -8,6 +8,11 @@ export const MOEDAS = {
   postInstagram: 15,
   lerArtigo: 1,
   compartilharArtigo: 1,
+  /** profissional escolhido por uma empresa em uma vaga (1 por vaga) */
+  selecionadoVaga: 1,
+  /** feedback (avaliação) de uma vaga: quem envia e quem recebe ganham 1 moeda, uma vez por vaga */
+  feedbackDado: 1,
+  feedbackRecebido: 1,
 } as const;
 
 export const LIMITES = {
@@ -19,6 +24,12 @@ export const LIMITES = {
   /** moedas de blog (ler + compartilhar artigos, juntas) por dia / por mês: sozinhas nunca chegam ao mínimo do mês */
   artigosPorDia: 4,
   artigosPorMes: 20,
+  /** vagas em que o profissional foi selecionado e que rendem moeda por mês */
+  selecoesPorMes: 10,
+  /** dias depois do evento para pagar a moeda da seleção mesmo que a empresa não envie o feedback */
+  diasSelecaoSemFeedback: 30,
+  /** moedas de feedback (enviados + recebidos, juntos) por mês */
+  feedbacksPorMes: 20,
   /** tempo de leitura e quanto do artigo precisa ser percorrido */
   leituraSegundos: 60,
   leituraRolagemMinima: 0.7,
@@ -44,6 +55,9 @@ export const TIPOS_LANCAMENTO: Record<string, string> = {
   post_instagram: "Post no Instagram",
   ler_artigo: "Artigo do blog lido",
   compartilhar_artigo: "Artigo do blog compartilhado",
+  vaga_selecionada: "Selecionado em uma vaga",
+  feedback_dado: "Feedback enviado",
+  feedback_recebido: "Feedback recebido",
   ajuste: "Ajuste da equipe GetFesta",
   estorno: "Estorno",
 };

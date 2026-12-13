@@ -186,6 +186,24 @@ export default async function MoedasPage() {
         </section>
       )}
 
+      {session.tipo === "empresa" && (
+        <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-[16px] font-extrabold">Bônus · Feedback dos profissionais</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            {MOEDAS.feedbackDado} moeda para cada profissional de uma vaga que você avaliar (uma vez por profissional e por vaga, até {LIMITES.feedbacksPorMes} por mês). A moeda entra no ranking a partir do dia seguinte ao evento. Seu feedback também libera as moedas do profissional, então avalie quem trabalhou com você.
+          </p>
+        </section>
+      )}
+
+      {session.tipo === "profissional" && (
+        <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-[16px] font-extrabold">Bônus · Vagas e feedbacks</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Quando uma vaga é concluída com você, as moedas entram juntas: {MOEDAS.selecionadoVaga} por ter sido escolhido, {MOEDAS.feedbackRecebido} por receber o feedback da empresa e {MOEDAS.feedbackDado} por enviar o seu feedback da empresa. A vaga só conta depois que (1) você foi selecionado, (2) o evento passou (vale a partir do dia seguinte) e (3) a empresa enviou o feedback sobre você. Cada moeda vale uma vez por vaga, até {LIMITES.selecoesPorMes} seleções e {LIMITES.feedbacksPorMes} feedbacks por mês. Se a empresa não enviar o feedback, a moeda por ter sido escolhido é paga {LIMITES.diasSelecaoSemFeedback} dias depois do evento (as de feedback dependem do feedback). Se a seleção for desfeita ou você desistir da vaga, a moeda é retirada. Envie o seu feedback da empresa: é a sua moeda extra.
+          </p>
+        </section>
+      )}
+
       <section className="mt-4 rounded-xl border border-border bg-surface p-5">
         <h2 className="text-[16px] font-extrabold">{session.tipo !== "cliente" ? "Missão 4" : "Missão 3"} · {MISSOES.blog.nome}</h2>
         <p className="mt-1 text-[13px] text-muted">

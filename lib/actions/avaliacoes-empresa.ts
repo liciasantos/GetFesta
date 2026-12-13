@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getVagaParaAvaliar } from "@/lib/data/avaliacoes-empresa";
+import { concluirCicloVaga } from "@/lib/data/moedas";
 
 export type AvaliarEmpresaState = { ok?: boolean; error?: string } | undefined;
 
@@ -47,6 +48,7 @@ export async function avaliarEmpresa(_prev: AvaliarEmpresaState, fd: FormData): 
       comentario,
     ]
   );
+  await concluirCicloVaga(vaga.vaga_id, session.usuarioId);
   revalidatePath("/perfil-profissional");
   return { ok: true };
 }

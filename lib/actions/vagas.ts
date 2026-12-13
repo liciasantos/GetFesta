@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { retirarPremioSelecaoVaga, concluirCicloVaga } from "@/lib/data/moedas";
 import { conflitoAgenda } from "@/lib/data/disponibilidade";
 import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
@@ -253,6 +254,7 @@ export async function retirarCandidatura(vagaId: string): Promise<CandidatarVaga
       vagaId,
       session.usuarioId,
     ]);
+    await retirarPremioSelecaoVaga(session.usuarioId, vagaId);
     if (c.vaga_status === "preenchida") {
       await query(`UPDATE vagas_profissionais SET status = 'aberta' WHERE id = $1`, [vagaId]);
       await query(`UPDATE vaga_candidaturas SET status = 'candidatado' WHERE vaga_id = $1 AND status = 'recusado'`, [
@@ -450,6 +452,7 @@ export async function desfazerSelecaoCandidato(vagaId: string, profissionalId: s
     vagaId,
     profissionalId,
   ]);
+  await retirarPremioSelecaoVaga(profissionalId, vagaId);
 
   if (vaga.status === "preenchida") {
     await query(`UPDATE vagas_profissionais SET status = 'aberta' WHERE id = $1`, [vagaId]);
@@ -550,6 +553,8 @@ export async function avaliarProfissional(
      ON CONFLICT (vaga_id, empresa_id, profissional_id) DO UPDATE SET nota = $4, comentario = $5`,
     [parsed.data.profissionalId, session.usuarioId, parsed.data.vagaId, parsed.data.nota, parsed.data.comentario ?? null]
   );
+
+  await concluirCicloVaga(parsed.data.vagaId, parsed.data.profissionalId);
 
   revalidatePath(`/painel/vagas/${parsed.data.vagaId}`);
   return { success: true };

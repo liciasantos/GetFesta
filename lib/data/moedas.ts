@@ -101,6 +101,32 @@ type Candidato = {
   tem_ativacao: boolean;
 };
 
+/** Profissional selecionado cuja empresa nunca enviou o feedback: depois de
+ * LIMITES.diasSelecaoSemFeedback dias do evento, a moeda da seleção é paga mesmo assim
+ * (a moeda de feedback continua dependendo do feedback). Só vagas de seleções feitas desde
+ * a estreia da Guilda. Idempotente (índice único). */
+async function sincronizarSelecoesSemFeedback() {
+  try {
+    const pendentes = await query<{ vaga_id: string; profissional_id: string }>(
+      `SELECT vc.vaga_id, vc.profissional_id
+         FROM vaga_candidaturas vc
+         JOIN vagas_profissionais v ON v.id = vc.vaga_id
+        WHERE vc.status = 'selecionado'
+          AND vc.criado_em >= '2026-12-09T00:00:00-03:00'
+          AND v.data_evento + $1::int <= (now() AT TIME ZONE 'America/Sao_Paulo')::date
+          AND NOT EXISTS (SELECT 1 FROM moedas_lancamentos l
+                           WHERE l.usuario_id = vc.profissional_id AND l.tipo = 'vaga_selecionada' AND l.ref_texto = vc.vaga_id::text)
+        LIMIT 200`,
+      [LIMITES.diasSelecaoSemFeedback]
+    );
+    for (const p of pendentes) {
+      await premiarMoedaDeVaga(p.profissional_id, "vaga_selecionada", p.vaga_id, p.vaga_id, MOEDAS.selecionadoVaga);
+    }
+  } catch (e) {
+    console.error("Falha ao pagar seleções sem feedback:", e);
+  }
+}
+
 let ultimaSincronizacao = 0;
 
 /** Transforma indicações em moedas (idempotente, índices únicos garantem 1 vez).
@@ -109,6 +135,7 @@ let ultimaSincronizacao = 0;
 export async function sincronizarIndicacoes(forcar = false) {
   if (!forcar && Date.now() - ultimaSincronizacao < 60_000) return;
   ultimaSincronizacao = Date.now();
+  await sincronizarSelecoesSemFeedback();
 
   const candidatos = await query<Candidato>(
     `SELECT u.id AS indicado_id, u.indicado_por AS indicador_id, u.cadastro_ip_hash AS indicado_ip, r.cadastro_ip_hash AS indicador_ip,
@@ -164,6 +191,84 @@ export async function sincronizarIndicacoes(forcar = false) {
         [c.indicador_id, MOEDAS.indicacaoAtivacao, c.indicado_id]
       );
     }
+  }
+}
+
+type TipoMoedaVaga = "vaga_selecionada" | "feedback_dado" | "feedback_recebido";
+
+/** Uma moeda de vaga: 1 por evento e por pessoa (a chave é tipo + ref). Só entra no ranking
+ * a partir do dia seguinte ao evento. Nunca lança erro: a ação da vaga não pode falhar por causa das moedas. */
+async function premiarMoedaDeVaga(usuarioId: string, tipo: TipoMoedaVaga, ref: string, vagaId: string, pontos: number): Promise<void> {
+  try {
+    const conta = await queryOne(
+      `SELECT 1 FROM usuarios WHERE id = $1 AND tipo IN ('profissional','empresa') AND ativo = TRUE AND banido = FALSE AND moedas_bloqueado = FALSE`,
+      [usuarioId]
+    );
+    if (!conta) return;
+    const mes = periodoMes();
+    const tiposDoTeto = tipo === "vaga_selecionada" ? ["vaga_selecionada"] : ["feedback_dado", "feedback_recebido"];
+    const teto = tipo === "vaga_selecionada" ? LIMITES.selecoesPorMes : LIMITES.feedbacksPorMes;
+    const noMes = await queryOne<{ n: string }>(
+      `SELECT count(*) AS n FROM moedas_lancamentos
+        WHERE usuario_id = $1 AND tipo = ANY($2::text[]) AND dia >= $3::date AND dia < $4::date`,
+      [usuarioId, tiposDoTeto, mes.inicio, mes.fim]
+    );
+    if (Number(noMes?.n ?? 0) >= teto) return;
+    await query(
+      `INSERT INTO moedas_lancamentos (usuario_id, tipo, pontos, ref_texto, liberar_em)
+       VALUES ($1, $2, $3, $4,
+         GREATEST(now(), COALESCE((SELECT ((data_evento + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo') FROM vagas_profissionais WHERE id = $5::uuid), now())))
+       ON CONFLICT DO NOTHING`,
+      [usuarioId, tipo, pontos, ref, vagaId]
+    );
+  } catch (e) {
+    console.error("Falha ao dar moeda de vaga:", e);
+  }
+}
+
+/** Fecha o ciclo de uma vaga com um profissional e paga as moedas. Só paga quando
+ * (1) o profissional continua selecionado e (2) a empresa já enviou o feedback dele.
+ * O evento ter passado vale pela data de liberação (dia seguinte ao evento).
+ * Pode ser chamada de novo a qualquer momento (cada moeda é paga uma única vez):
+ * é chamada quando a empresa envia o feedback e quando o profissional envia o dele.
+ * Paga: profissional selecionado (+1), feedback recebido (+1), empresa enviou feedback (+1)
+ * e, se já enviou, profissional enviou feedback da empresa (+1). */
+export async function concluirCicloVaga(vagaId: string, profissionalId: string): Promise<void> {
+  try {
+    const ciclo = await queryOne<{ empresa_id: string; selecionado: boolean; feedback_empresa: boolean; feedback_prof: boolean }>(
+      `SELECT v.empresa_id,
+              EXISTS (SELECT 1 FROM vaga_candidaturas vc WHERE vc.vaga_id = v.id AND vc.profissional_id = $2 AND vc.status = 'selecionado') AS selecionado,
+              EXISTS (SELECT 1 FROM avaliacoes_profissional a WHERE a.vaga_id = v.id AND a.profissional_id = $2) AS feedback_empresa,
+              EXISTS (SELECT 1 FROM avaliacoes_empresa_profissional b WHERE b.vaga_id = v.id AND b.profissional_id = $2) AS feedback_prof
+         FROM vagas_profissionais v WHERE v.id = $1`,
+      [vagaId, profissionalId]
+    );
+    if (!ciclo || !ciclo.selecionado || !ciclo.feedback_empresa) return;
+    await premiarMoedaDeVaga(profissionalId, "vaga_selecionada", vagaId, vagaId, MOEDAS.selecionadoVaga);
+    await premiarMoedaDeVaga(profissionalId, "feedback_recebido", vagaId, vagaId, MOEDAS.feedbackRecebido);
+    await premiarMoedaDeVaga(ciclo.empresa_id, "feedback_dado", `${vagaId}:${profissionalId}`, vagaId, MOEDAS.feedbackDado);
+    if (ciclo.feedback_prof) await premiarMoedaDeVaga(profissionalId, "feedback_dado", vagaId, vagaId, MOEDAS.feedbackDado);
+  } catch (e) {
+    console.error("Falha ao fechar o ciclo de moedas da vaga:", e);
+  }
+}
+
+/** A empresa desfez a seleção (ou o profissional desistiu): tira a moeda (apaga se ainda estava na carência, senão estorna). */
+export async function retirarPremioSelecaoVaga(profissionalId: string, vagaId: string): Promise<void> {
+  try {
+    const apagou = await query(
+      `DELETE FROM moedas_lancamentos WHERE usuario_id = $1 AND tipo = 'vaga_selecionada' AND ref_texto = $2 AND liberar_em > now() RETURNING id`,
+      [profissionalId, vagaId]
+    );
+    if (apagou.length > 0) return;
+    const existe = await queryOne(`SELECT 1 FROM moedas_lancamentos WHERE usuario_id = $1 AND tipo = 'vaga_selecionada' AND ref_texto = $2`, [profissionalId, vagaId]);
+    if (!existe) return;
+    await query(
+      `INSERT INTO moedas_lancamentos (usuario_id, tipo, pontos, ref_texto, observacao) VALUES ($1, 'estorno', $2, $3, 'Seleção em vaga desfeita')`,
+      [profissionalId, -MOEDAS.selecionadoVaga, vagaId]
+    );
+  } catch (e) {
+    console.error("Falha ao retirar moeda por seleção em vaga:", e);
   }
 }
 
