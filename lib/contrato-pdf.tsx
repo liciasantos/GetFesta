@@ -57,7 +57,7 @@ const s = StyleSheet.create({
   aviso: { position: "absolute", left: 42, right: 42, bottom: 24, fontSize: 6.2, lineHeight: 1.35, color: CINZA, textAlign: "justify" },
 });
 
-function IconeInstagram() {
+export function IconeInstagram() {
   return (
     <Svg width={9} height={9} viewBox="0 0 12 12" style={{ marginRight: 3 }}>
       <Rect x={0.8} y={0.8} width={10.4} height={10.4} rx={3.2} stroke={TINTA} strokeWidth={1.1} fill="none" />
@@ -67,7 +67,7 @@ function IconeInstagram() {
   );
 }
 
-function IconeSite() {
+export function IconeSite() {
   return (
     <Svg width={9} height={9} viewBox="0 0 12 12" style={{ marginRight: 3 }}>
       <Circle cx={6} cy={6} r={5} stroke={TINTA} strokeWidth={1.1} fill="none" />
@@ -76,7 +76,7 @@ function IconeSite() {
   );
 }
 
-function IconeTelefone() {
+export function IconeTelefone() {
   return (
     <Svg width={9} height={9} viewBox="0 0 12 12" style={{ marginRight: 3 }}>
       <Path d="M2.5 1.5h2l1 2.5-1.2.9a6 6 0 0 0 2.8 2.8l.9-1.2 2.5 1v2a1 1 0 0 1-1 1A8.500 8.500 0 0 1 1.500 2.500a1 1 0 0 1 1-1Z" stroke={TINTA} strokeWidth={1} fill="none" strokeLinejoin="round" />
@@ -85,7 +85,7 @@ function IconeTelefone() {
 }
 
 /** Logo da empresa como PNG (o react-pdf não lê webp): devolve data URI ou null. */
-async function logoParaPdf(logoUrl: string | null): Promise<string | null> {
+export async function logoParaPdf(logoUrl: string | null): Promise<string | null> {
   if (!logoUrl) return null;
   try {
     let bruto: Buffer;
@@ -105,12 +105,12 @@ async function logoParaPdf(logoUrl: string | null): Promise<string | null> {
   }
 }
 
-function limparInstagram(v: string) {
+export function limparInstagram(v: string) {
   const t = v.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "");
   return t ? (t.startsWith("@") ? t : `@${t}`) : "";
 }
 
-function limparSite(v: string) {
+export function limparSite(v: string) {
   return v.trim().replace(/^https?:\/\//i, "").replace(/\/$/, "");
 }
 

@@ -33,6 +33,13 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto max-w-4xl px-6 py-8">
       <h1 className="text-xl font-extrabold">Contratos</h1>
       <p className="mt-1 text-sm text-muted">Monte o contrato com a sua logo em poucos minutos e edite qualquer texto.</p>
+      <p className="mt-2 text-[13px] text-muted">
+        Ainda está negociando? Envie antes uma{" "}
+        <Link href="/painel/propostas" className="font-bold text-accent-dark underline">
+          proposta
+        </Link>
+        .
+      </p>
 
       <p className="mt-4 rounded-lg border border-note-border bg-note-bg px-4 py-3 text-[13px] leading-relaxed text-note-text">
         Os modelos são sugestões de referência e não substituem um advogado. A GetFesta não é parte dos contratos feitos entre você e seus clientes.

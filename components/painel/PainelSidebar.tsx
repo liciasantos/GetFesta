@@ -31,6 +31,13 @@ const ITENS: Array<{ href: string; label: string; icon: string; novo?: boolean; 
     icon: `<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>`,
   },
   {
+    href: "/painel/propostas",
+    label: "Propostas",
+    novo: true,
+    match: (p) => p.startsWith("/painel/propostas"),
+    icon: `<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2V4Z"/><path d="M9 9h6M9 13h4"/>`,
+  },
+  {
     href: "/painel/permutas",
     label: "Permutas",
     match: (p) => p.startsWith("/painel/permutas"),

@@ -67,6 +67,7 @@ export async function salvarDadosEmpresaContrato(
     [session.usuarioId, d.endereco || null, d.representante || null, d.pagamentoInfo || null, d.foro || null, d.instagram || null, d.site || null, d.telefone || null]
   );
   revalidatePath("/painel/contratos");
+  revalidatePath("/painel/propostas");
   return { ok: true };
 }
 
