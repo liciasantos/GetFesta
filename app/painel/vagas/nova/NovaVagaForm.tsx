@@ -9,6 +9,7 @@ import type { Cidade, Bairro } from "@/lib/data/geo";
 import { ESTADOS, agruparCidadesPorMacrorregiao } from "@/lib/estados";
 import type { CategoriaProfissional } from "@/lib/data/profissionais";
 import type { MinhaVaga } from "@/lib/data/vagas";
+import { horaTermino } from "@/lib/vaga-horario";
 
 const BAIRRO_OUTRO = "outro";
 
@@ -215,15 +216,12 @@ export default function NovaVagaForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Duração (horas)">
+        <Field label="Horário de término">
           <input
-            name="duracaoHoras"
-            type="number"
-            min={0.5}
-            step={0.5}
+            name="horaTermino"
+            type="time"
             required
-            placeholder="Ex: 3"
-            defaultValue={vaga ? Number(vaga.duracao_horas) : undefined}
+            defaultValue={vaga ? horaTermino(vaga.hora_inicio, Number(vaga.duracao_horas))?.hora : undefined}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
         </Field>

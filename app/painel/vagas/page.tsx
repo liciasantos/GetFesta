@@ -1,3 +1,4 @@
+import { periodoVaga } from "@/lib/vaga-horario";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -263,7 +264,7 @@ function VagaRow({ vaga: v, apagada = false }: { vaga: MinhaVaga; apagada?: bool
           )}
         </div>
         <p className="mt-1 text-[12.5px] text-muted">
-          {v.bairro_nome ?? v.cidade_nome} · {v.hora_inicio.slice(0, 5)} · {Number(v.duracao_horas)}h ·{" "}
+          {v.bairro_nome ?? v.cidade_nome} · {periodoVaga(v.hora_inicio, Number(v.duracao_horas))} ·{" "}
           {v.valor ? formatCurrencyBRL(v.valor) : "a combinar"}
           {falta && <span className="font-semibold text-text"> · {falta}</span>}
         </p>

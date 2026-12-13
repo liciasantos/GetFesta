@@ -1,3 +1,4 @@
+import { periodoVaga } from "@/lib/vaga-horario";
 import Link from "next/link";
 import { nomeDaVaga } from "@/lib/vaga";
 import { Icon } from "@/components/Icon";
@@ -67,8 +68,8 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
           {vaga.realizada && vaga.status === "aberta" && <Badge tone="warn">Evento já passou — fechou com alguém?</Badge>}
         </div>
         <p className="mt-1 text-[12.5px] text-muted">
-          {vaga.bairro_nome ?? vaga.cidade_nome} · {formatDateBR(vaga.data_evento)} · {vaga.hora_inicio.slice(0, 5)} ·{" "}
-          {Number(vaga.duracao_horas)}h · {vaga.valor ? formatCurrencyBRL(vaga.valor) : "a combinar"}
+          {vaga.bairro_nome ?? vaga.cidade_nome} · {formatDateBR(vaga.data_evento)} · {periodoVaga(vaga.hora_inicio, Number(vaga.duracao_horas))} ·{" "}
+          {vaga.valor ? formatCurrencyBRL(vaga.valor) : "a combinar"}
         </p>
         <p className="mt-2 text-[13px] leading-relaxed">{vaga.descricao}</p>
 

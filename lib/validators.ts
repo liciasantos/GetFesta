@@ -284,7 +284,9 @@ export const criarVagaSchema = z.object({
   bairroId: z.coerce.number().optional().nullable(),
   dataEvento: z.string().min(8, "Informe a data do evento"),
   horaInicio: z.string().min(4, "Informe o horário de início"),
-  duracaoHoras: z.coerce.number().min(0.5, "Informe a duração em horas").max(48),
+  /** o formulário envia o horário de término (a duração é calculada); duracaoHoras fica aceito por compatibilidade */
+  horaTermino: z.string().optional(),
+  duracaoHoras: z.coerce.number().min(0.5, "Informe o horário de término").max(48).optional(),
   valor: z.coerce.number().min(0).optional().nullable(),
   descricao: z.string().min(10, "Conte mais sobre o que a vaga precisa"),
   sexoDesejado: z.enum(["feminino", "masculino", "indiferente"]).optional(),

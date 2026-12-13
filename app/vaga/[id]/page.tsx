@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { nomeDaVaga } from "@/lib/vaga";
+import { periodoVaga } from "@/lib/vaga-horario";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -80,8 +81,8 @@ export default async function VagaPublicaPage({ params }: { params: Promise<{ id
         </p>
 
         <p className="mt-3 text-[12.5px] text-muted">
-          {vaga.bairro_nome ?? vaga.cidade_nome} · {formatDateBR(vaga.data_evento)} · {vaga.hora_inicio.slice(0, 5)} ·{" "}
-          {Number(vaga.duracao_horas)}h · {vaga.valor ? formatCurrencyBRL(vaga.valor) : "Valor a combinar"}
+          {vaga.bairro_nome ?? vaga.cidade_nome} · {formatDateBR(vaga.data_evento)} · {periodoVaga(vaga.hora_inicio, Number(vaga.duracao_horas))} ·{" "}
+          {vaga.valor ? formatCurrencyBRL(vaga.valor) : "Valor a combinar"}
         </p>
         <p className="mt-1 text-[12.5px] text-muted">Gênero desejado: {SEXO_LABEL[vaga.sexo_desejado] ?? vaga.sexo_desejado}</p>
 

@@ -1,3 +1,4 @@
+import { periodoVaga } from "@/lib/vaga-horario";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { IrParaAba } from "@/components/ProfissionalTabs";
@@ -312,7 +313,7 @@ function ProximoEvento({ v, hoje }: { v: VagaProfissional; hoje: string }) {
         <div className="min-w-0">
           <p className="font-display text-[19px] font-extrabold leading-tight">{nomeDaVaga(v)}</p>
           <p className="mt-1 text-[13px] text-white/75">
-            {v.empresa_nome_fantasia} · {v.hora_inicio.slice(0, 5)} · {Number(v.duracao_horas)}h
+            {v.empresa_nome_fantasia} · {periodoVaga(v.hora_inicio, Number(v.duracao_horas))}
             {v.valor ? ` · ${formatCurrencyBRL(v.valor)}` : ""}
           </p>
         </div>

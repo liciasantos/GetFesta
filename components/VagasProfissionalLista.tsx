@@ -1,4 +1,5 @@
 "use client";
+import { periodoVaga } from "@/lib/vaga-horario";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -381,7 +382,7 @@ export default function VagasProfissionalLista({ vagas, hoje }: { vagas: VagaPro
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[12.5px] font-semibold">
                 <Icon name="clock" className="h-3.5 w-3.5" />
-                {dia} {MESES[Number(mes) - 1]} · {v.hora_inicio.slice(0, 5)} · {Number(v.duracao_horas)}h
+                {dia} {MESES[Number(mes) - 1]} · {periodoVaga(v.hora_inicio, Number(v.duracao_horas))}
               </span>
               <span className="inline-flex items-center rounded-full border border-border px-3 py-1 text-[12.5px] font-bold">
                 {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}
@@ -452,7 +453,7 @@ function CartaoSelecionada({ v, hoje }: { v: VagaProfissional; hoje: string }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-ok/40 bg-surface px-3 py-1 text-[12.5px] font-semibold">
           <Icon name="clock" className="h-3.5 w-3.5" />
-          {dia} {MESES[Number(mes) - 1]} · {v.hora_inicio.slice(0, 5)} · {Number(v.duracao_horas)}h
+          {dia} {MESES[Number(mes) - 1]} · {periodoVaga(v.hora_inicio, Number(v.duracao_horas))}
         </span>
         <span className="inline-flex items-center rounded-full border border-ok/40 bg-surface px-3 py-1 text-[12.5px] font-bold">
           {v.valor ? formatCurrencyBRL(v.valor) : "Valor a combinar"}

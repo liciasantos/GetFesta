@@ -347,7 +347,7 @@ CREATE TABLE vagas_profissionais (
     bairro_id                   INTEGER REFERENCES bairros(id),
     data_evento                 DATE NOT NULL,
     hora_inicio                 TIME NOT NULL,
-    duracao_horas               NUMERIC(4,1) NOT NULL,
+    duracao_horas               NUMERIC(5,2) NOT NULL,
     valor                       NUMERIC(10,2),          -- NULL = a combinar
     descricao                   TEXT NOT NULL,
     sexo_desejado                VARCHAR(20) NOT NULL DEFAULT 'indiferente', -- feminino / masculino / indiferente

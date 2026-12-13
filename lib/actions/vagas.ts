@@ -8,6 +8,7 @@ import { getSession } from "@/lib/auth";
 import { retirarPremioSelecaoVaga, concluirCicloVaga } from "@/lib/data/moedas";
 import { conflitoAgenda } from "@/lib/data/disponibilidade";
 import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
+import { duracaoEntre } from "@/lib/vaga-horario";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
 import { avisarCandidatura, avisarDesistencia, avisarEnderecoVaga, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
 
@@ -32,7 +33,8 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
     bairroId: formData.get("bairroId") || undefined,
     dataEvento: formData.get("dataEvento"),
     horaInicio: formData.get("horaInicio"),
-    duracaoHoras: formData.get("duracaoHoras"),
+    horaTermino: formData.get("horaTermino") || undefined,
+    duracaoHoras: formData.get("duracaoHoras") || undefined,
     valor: formData.get("valor") || undefined,
     descricao: formData.get("descricao"),
     titulo: formData.get("titulo") || undefined,
@@ -42,6 +44,9 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
     enderecoInstrucoes: formData.get("enderecoInstrucoes") ?? undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const duracaoHoras = parsed.data.horaTermino ? duracaoEntre(parsed.data.horaInicio, parsed.data.horaTermino) : (parsed.data.duracaoHoras ?? null);
+  if (duracaoHoras === null) return { error: "O horário de término precisa ser diferente do horário de início." };
+  if (duracaoHoras < 0.5) return { error: "O evento precisa durar pelo menos 30 minutos." };
 
   const nova = await queryOne<{ id: string }>(
     `INSERT INTO vagas_profissionais (
@@ -55,7 +60,7 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
       parsed.data.bairroId ?? null,
       parsed.data.dataEvento,
       parsed.data.horaInicio,
-      parsed.data.duracaoHoras,
+      duracaoHoras,
       parsed.data.valor ?? null,
       parsed.data.descricao,
       parsed.data.sexoDesejado ?? "indiferente",
@@ -90,7 +95,8 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
     bairroId: formData.get("bairroId") || undefined,
     dataEvento: formData.get("dataEvento"),
     horaInicio: formData.get("horaInicio"),
-    duracaoHoras: formData.get("duracaoHoras"),
+    horaTermino: formData.get("horaTermino") || undefined,
+    duracaoHoras: formData.get("duracaoHoras") || undefined,
     valor: formData.get("valor") || undefined,
     descricao: formData.get("descricao"),
     titulo: formData.get("titulo") || undefined,
@@ -100,6 +106,9 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
     enderecoInstrucoes: formData.get("enderecoInstrucoes") ?? undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const duracaoHoras = parsed.data.horaTermino ? duracaoEntre(parsed.data.horaInicio, parsed.data.horaTermino) : (parsed.data.duracaoHoras ?? null);
+  if (duracaoHoras === null) return { error: "O horário de término precisa ser diferente do horário de início." };
+  if (duracaoHoras < 0.5) return { error: "O evento precisa durar pelo menos 30 minutos." };
 
   const vaga = await queryOne<{ status: string }>(
     `SELECT status FROM vagas_profissionais WHERE id = $1 AND empresa_id = $2`,
@@ -130,7 +139,7 @@ export async function editarVaga(_prevState: VagaActionState, formData: FormData
       parsed.data.bairroId ?? null,
       parsed.data.dataEvento,
       parsed.data.horaInicio,
-      parsed.data.duracaoHoras,
+      duracaoHoras,
       parsed.data.valor ?? null,
       parsed.data.descricao,
       parsed.data.sexoDesejado ?? "indiferente",

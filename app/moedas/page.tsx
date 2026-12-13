@@ -211,8 +211,8 @@ export default async function MoedasPage() {
         </p>
       </section>
 
-      <section id="ranking" className="mt-6 grid scroll-mt-24 gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-border bg-surface p-5">
+      <section id="ranking" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[16px] font-extrabold">Quadro de honra · temporada</h2>
           <p className="text-[12.5px] text-muted">{premioDoMes ? `Prêmio: ${PREMIO_MES.titulo}.` : "Os primeiros do mês."}</p>
           <div className="mt-3"><ContagemRegressiva fim={resumo.mes.fim} /></div>
@@ -224,7 +224,7 @@ export default async function MoedasPage() {
             voce={resumo.posicaoMes && resumo.posicaoMes > rankMes.length ? { posicao: resumo.posicaoMes, total: resumo.totalMes } : null}
           />
         </div>
-        <div className="rounded-xl border border-border bg-surface p-5">
+        <div className="min-w-0 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[16px] font-extrabold">Quadro de honra · trimestre</h2>
           <p className="text-[12.5px] text-muted">
             Os {PREMIOS_TRIMESTRE.quantosLight} primeiros ganham {PREMIOS_TRIMESTRE.light}; os {PREMIOS_TRIMESTRE.quantosBrinde} primeiros
