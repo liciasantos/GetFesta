@@ -209,7 +209,7 @@ export default async function HomePage() {
       <ComoFunciona fundo={config[CONFIG_COMO_FUNCIONA_BG]} />
 
       {/* NÚMEROS REAIS DA PLATAFORMA (aparece quando já há fornecedores e pedidos) */}
-      {numeros.fornecedores > 0 && numeros.pedidos > 0 && <FaixaNumeros numeros={numeros} />}
+      {numeros.empresas > 0 && numeros.profissionais > 0 && <FaixaNumeros numeros={numeros} />}
 
       {/* DESTAQUES DA SEMANA */}
       {banners.length > 0 && (

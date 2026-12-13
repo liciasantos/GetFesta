@@ -55,9 +55,9 @@ export default function FaixaNumeros({ numeros }: { numeros: NumerosSite }) {
   return (
     <section className="bg-[#1f2933] px-6 py-10 sm:py-12" aria-label="A GetFesta em números">
       <div className="mx-auto grid max-w-4xl grid-cols-3 gap-4 divide-x divide-white/15">
-        <Contador valor={numeros.fornecedores} rotulo={numeros.fornecedores === 1 ? "Fornecedor" : "Fornecedores"} />
-        <Contador valor={numeros.cidades} rotulo={numeros.cidades === 1 ? "Cidade" : "Cidades"} />
-        <Contador valor={numeros.pedidos} rotulo={numeros.pedidos === 1 ? "Pedido" : "Pedidos"} />
+        <Contador valor={numeros.empresas} rotulo={numeros.empresas === 1 ? "Empresa" : "Empresas"} />
+        <Contador valor={numeros.profissionais} rotulo={numeros.profissionais === 1 ? "Profissional" : "Profissionais"} />
+        <Contador valor={numeros.estados} rotulo={numeros.estados === 1 ? "Estado" : "Estados"} />
       </div>
     </section>
   );
