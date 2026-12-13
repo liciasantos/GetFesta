@@ -24,6 +24,10 @@ export type AnuncioAdmin = Anuncio & {
 
 const CAMPOS = `a.id, a.anunciante, a.titulo, a.texto, a.botao_label, a.url, a.imagem`;
 
+/** Versão pública: a imagem em base64 vira uma URL (/api/anuncio/<id>/imagem) pra não inflar o HTML das páginas. */
+const CAMPOS_PUBLICOS = `a.id, a.anunciante, a.titulo, a.texto, a.botao_label, a.url,
+  CASE WHEN a.imagem LIKE 'data:%' THEN '/api/anuncio/' || a.id || '/imagem?v=' || length(a.imagem) ELSE a.imagem END AS imagem`;
+
 /** Anúncios no ar para um local, na ordem do admin (no máximo 3). "Hoje" no
  * horário de Brasília. */
 export async function listAnunciosAtivos(
@@ -31,7 +35,7 @@ export async function listAnunciosAtivos(
   limite = 3,
 ): Promise<Anuncio[]> {
   return query<Anuncio>(
-    `SELECT ${CAMPOS}
+    `SELECT ${CAMPOS_PUBLICOS}
        FROM anuncios a
       WHERE a.ativo
         AND $1 = ANY(a.locais)
