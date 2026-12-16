@@ -40,10 +40,276 @@ export type Artigo = {
   /** foto da capa (public/blog/<slug>.webp, já reduzida); sem ela cai no gradiente com emoji */
   imagem?: string;
   blocos: Bloco[];
+  /** título da seção que mostra, dentro do texto, as empresas que pagam anúncio no blog (some se não houver anúncio no ar) */
+  anunciantesNoTexto?: string;
   cta: { texto: string; botao: string; href: string };
 };
 
 export const ARTIGOS: Artigo[] = [
+  {
+    slug: "arvore-de-natal-e-ceia-contrate-empresas-especializadas",
+    imagem: "/blog/arvore-de-natal-e-ceia-contrate-empresas-especializadas.webp",
+    titulo: "Árvore de Natal e ceia: contrate quem já faz isso todo ano",
+    resumo:
+      "Empresas que montam árvores de Natal e buffets que preparam a ceia deixam a noite mais bonita e a sua rotina mais leve. Veja como contratar e o que combinar.",
+    emResumo: [
+      "Empresas especializadas montam e desmontam a árvore por você.",
+      "Buffets de ceia entregam tudo pronto, do prato principal à sobremesa.",
+      "Quanto mais cedo você pedir orçamentos, mais opções de data e de preço.",
+    ],
+    categoria: "Natal",
+    data: "2026-12-16",
+    minutosLeitura: 4,
+    capa: { emoji: "🎄", de: "#c62828", para: "#2e7d32" },
+    blocos: [
+      {
+        tipo: "p",
+        texto:
+          "No fim do ano, quem recebe a família costuma fazer tudo ao mesmo tempo: decorar a casa, comprar presentes, cozinhar para muita gente. A boa notícia é que existem empresas que cuidam de partes importantes dessa lista, e você pode encontrá-las na sua região.",
+      },
+      { tipo: "h2", texto: "Empresas que montam árvores de Natal" },
+      {
+        tipo: "p",
+        texto:
+          "Elas levam a árvore, montam, decoram com luzes, bolas e laços e, depois do Natal, voltam para desmontar. É uma ótima opção para casas, condomínios, lojas, consultórios e festas de fim de ano de empresas.",
+      },
+      {
+        tipo: "lista",
+        itens: [
+          "Árvore do tamanho certo para o seu espaço, com decoração no estilo que você escolher.",
+          "Montagem e desmontagem feitas por quem tem prática, sem sobrar caixa para guardar.",
+          "Possibilidade de combinar cores e tema (clássico vermelho e dourado, branco e prata, tons naturais).",
+          "Ideal para eventos corporativos, que precisam de visual bonito sem tirar o foco da equipe.",
+        ],
+      },
+      { tipo: "h2", texto: "Buffets que preparam a sua ceia" },
+      {
+        tipo: "p",
+        texto:
+          "Muitos buffets montam ceias completas para entregar em casa ou servir no local: pratos quentes, saladas, sobremesas e bebidas, no tamanho do seu grupo. Você aproveita a noite com a família em vez de ficar na cozinha.",
+      },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Conte quantas pessoas vão", texto: "Inclua crianças e quem pode chegar de última hora. Isso define a quantidade de comida." },
+          { titulo: "Escolha o cardápio", texto: "Aves, carnes, peixes e opções vegetarianas. Pergunte sobre alergias e restrições." },
+          { titulo: "Combine entrega ou serviço", texto: "Horário, forma de reaquecer e o que está incluso: louça, mesa, garçom." },
+          { titulo: "Feche com antecedência", texto: "Dezembro lota rápido. Quem pede cedo tem mais opções de data e de preço." },
+        ],
+      },
+      {
+        tipo: "dica",
+        titulo: "Peça mais de um orçamento",
+        texto:
+          "Compare valor, o que está incluso e a forma de pagamento. Pergunte também sobre a política de cancelamento e peça o combinado por escrito.",
+      },
+      {
+        tipo: "faq",
+        itens: [
+          {
+            p: "Com quanto tempo de antecedência devo contratar?",
+            r: "O ideal é pedir orçamentos no início de dezembro ou antes. Perto do Natal, as datas e os cardápios ficam mais limitados.",
+          },
+          {
+            p: "Posso contratar só a árvore ou só a ceia?",
+            r: "Pode. Cada empresa informa o que oferece. Você escolhe só o que precisa e compara os orçamentos.",
+          },
+          {
+            p: "Empresas e condomínios também podem contratar?",
+            r: "Sim. Árvores e ceias de fim de ano também atendem confraternizações, lojas e condomínios.",
+          },
+        ],
+      },
+    ],
+    cta: {
+      texto: "Conte o que você precisa e receba orçamentos de empresas de decoração, árvores e buffets da sua região, sem custo.",
+      botao: "Pedir orçamentos grátis",
+      href: "/publicar-pedido",
+    },
+  },
+  {
+    slug: "papai-noel-a-magia-do-natal-para-as-criancas",
+    anunciantesNoTexto: "Empresas para o seu Natal",
+    imagem: "/blog/papai-noel-a-magia-do-natal-para-as-criancas.webp",
+    titulo: "Papai Noel: a magia que transforma o Natal das crianças",
+    resumo:
+      "A chegada do Papai Noel é um dos momentos mais especiais do ano para as crianças. Veja por que ele encanta tanto e como tornar a visita inesquecível.",
+    emResumo: [
+      "O Papai Noel desperta imaginação, expectativa e carinho.",
+      "Uma visita bem planejada vira memória para a família inteira.",
+      "Combine horário, roteiro e presentes antes, para tudo fluir.",
+    ],
+    categoria: "Natal",
+    data: "2026-12-16",
+    minutosLeitura: 3,
+    capa: { emoji: "🎅", de: "#e53935", para: "#ffb800" },
+    blocos: [
+      {
+        tipo: "p",
+        texto:
+          "Para uma criança, o Papai Noel é muito mais do que um personagem de roupa vermelha. É a promessa de que o Natal vai ser especial: tem espera, tem carta, tem barulho de sino e tem aquele olhar arregalado quando ele aparece na porta.",
+      },
+      { tipo: "h2", texto: "O que torna esse momento tão mágico" },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Imaginação à solta", texto: "Trenó, renas e a casa no Polo Norte. A criança entra numa história e acredita nela com todo o coração." },
+          { titulo: "Expectativa que une", texto: "Escrever a cartinha e contar os dias faz a família conversar e se organizar junta." },
+          { titulo: "Carinho e atenção", texto: "Quando o Papai Noel chama a criança pelo nome e fala das coisas boas que ela fez, ela se sente vista." },
+          { titulo: "Memória para a vida", texto: "As fotos e os vídeos ficam. Anos depois, a família lembra do susto, do riso e do abraço." },
+        ],
+      },
+      { tipo: "h2", texto: "Como deixar a visita inesquecível" },
+      {
+        tipo: "lista",
+        itens: [
+          "Combine o horário com antecedência e avise a criança que ele vai passar.",
+          "Conte ao Papai Noel detalhes simples: nome, idade, uma conquista do ano. Isso faz a conversa fluir.",
+          "Deixe os presentes separados e embrulhados, para a entrega acontecer sem correria.",
+          "Pense nas fotos: um canto bem iluminado, com a árvore ao fundo, faz diferença.",
+          "Cuidado com os bebês e crianças menores: se ficarem com medo, deixe-os no colo de um adulto.",
+        ],
+      },
+      {
+        tipo: "dica",
+        titulo: "Para festas e confraternizações",
+        texto:
+          "Em festas de família, escolas, condomínios e empresas, um Papai Noel animado com roteiro de brincadeiras e entrega de presentes deixa a tarde muito mais divertida. Peça orçamentos e confirme figurino, duração e atividades.",
+      },
+    ],
+    cta: {
+      texto: "Procure animadores, Papais Noéis e decoradores de Natal na sua região e compare orçamentos.",
+      botao: "Pedir orçamentos grátis",
+      href: "/publicar-pedido",
+    },
+  },
+  {
+    slug: "como-funciona-o-getfesta",
+    imagem: "/blog/como-funciona-o-getfesta.webp",
+    titulo: "Como funciona o GetFesta e como você pode ajudar",
+    resumo:
+      "O GetFesta é um marketplace de festas com 3 perfis no mesmo lugar: cliente, empresa e profissional. Veja como funciona e como apoiar para o site continuar de pé.",
+    emResumo: [
+      "Clientes pedem orçamentos grátis e comparam propostas.",
+      "Empresas recebem pedidos e acham profissionais para suas vagas.",
+      "Profissionais se candidatam a vagas e montam seu perfil.",
+    ],
+    categoria: "GetFesta",
+    data: "2026-12-16",
+    minutosLeitura: 4,
+    capa: { emoji: "🎉", de: "#ff6b4a", para: "#7c4dff" },
+    blocos: [
+      {
+        tipo: "p",
+        texto:
+          "O GetFesta nasceu para facilitar o caminho entre quem quer fazer uma festa e quem trabalha com festas. Em vez de procurar por indicação em dezenas de conversas, tudo fica em um só lugar, com 3 perfis que se encontram na plataforma.",
+      },
+      { tipo: "h2", texto: "Os 3 perfis" },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Cliente", texto: "Publica o pedido da festa em poucos minutos, recebe orçamentos de empresas da região e compara. É grátis." },
+          { titulo: "Empresa", texto: "Buffets, decoradores, espaços e outros fornecedores recebem pedidos, mostram seu trabalho, enviam propostas e contratos e publicam vagas para a equipe do evento." },
+          { titulo: "Profissional", texto: "Garçons, cozinheiros, recreadores, DJs, fotógrafos e outros se candidatam às vagas das empresas e montam um perfil para ser encontrados." },
+        ],
+      },
+      { tipo: "h2", texto: "Por que precisamos de apoio" },
+      {
+        tipo: "p",
+        texto:
+          "Manter uma plataforma no ar custa: servidor, banco de dados, envio de e-mails e mensagens, segurança e muito trabalho de melhoria todos os dias. O GetFesta é um projeto em crescimento e depende de uma comunidade ativa para seguir de pé e evoluir.",
+      },
+      { tipo: "h2", texto: "Como você pode ajudar" },
+      {
+        tipo: "lista",
+        itens: [
+          "Cadastre-se e use a plataforma: cada pedido, vaga e perfil ajuda a encher o marketplace.",
+          "Convide amigos, colegas e fornecedores que você conhece.",
+          "Compartilhe artigos e vagas nas suas redes.",
+          "Se você tem uma empresa, conheça os planos e destaque o seu negócio.",
+          "Mande sugestões e feedbacks: eles guiam as próximas melhorias.",
+        ],
+      },
+      {
+        tipo: "dica",
+        titulo: "Faça parte desde o começo",
+        texto:
+          "Quanto mais gente participa, mais opções cada perfil encontra: mais orçamentos para o cliente, mais clientes para a empresa e mais vagas para o profissional. Todo mundo ganha.",
+      },
+    ],
+    cta: {
+      texto: "Escolha o seu perfil e faça parte do GetFesta. Leva poucos minutos.",
+      botao: "Criar minha conta",
+      href: "/cadastro",
+    },
+  },
+  {
+    slug: "guilda-getfesta-moedas-brindes-e-premios",
+    imagem: "/blog/guilda-getfesta-moedas-brindes-e-premios.webp",
+    titulo: "Guilda GetFesta: ganhe moedas, suba no ranking e concorra a prêmios",
+    resumo:
+      "Cadastre-se no GetFesta, entre na Guilda e ganhe moedas por indicar amigos, ler o blog, compartilhar vagas e mais. Quem se destaca no ranking concorre a prêmios e brindes.",
+    emResumo: [
+      "Quem tem cadastro participa da Guilda e acumula moedas.",
+      "As moedas vêm de ações simples, como ler artigos e compartilhar vagas.",
+      "Quem se destaca no ranking do mês e do trimestre concorre a prêmios e brindes.",
+    ],
+    categoria: "GetFesta",
+    data: "2026-12-16",
+    minutosLeitura: 4,
+    capa: { emoji: "🪙", de: "#ffb800", para: "#ff6b4a" },
+    blocos: [
+      {
+        tipo: "p",
+        texto:
+          "Ter conta no GetFesta agora rende mais do que acesso à plataforma. Ao se cadastrar, você entra na Guilda GetFesta: um programa em que as suas ações viram moedas, e as moedas colocam você no ranking e na disputa por prêmios.",
+      },
+      { tipo: "h2", texto: "Como ganhar moedas" },
+      {
+        tipo: "lista",
+        itens: [
+          "🤝 Indicar amigos: você ganha quando o indicado confirma o cadastro e quando ele começa a usar a plataforma.",
+          "📖 Ler artigos do blog e compartilhá-los.",
+          "📣 Compartilhar vagas de profissionais com quem pode se interessar.",
+          "📸 Fazer um post sobre o GetFesta no Instagram, seguindo as regras da página de moedas.",
+          "⭐ Profissionais ganham ao serem selecionados em vagas e ao participar das avaliações entre empresas e profissionais.",
+        ],
+      },
+      { tipo: "h2", texto: "Ranking, níveis e prêmios" },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Suba de nível", texto: "Cada marca de moedas leva você a um novo nível da Guilda, de Recruta da Festa até Lenda da Guilda." },
+          { titulo: "Entre no ranking", texto: "O ranking mostra quem mais participou no mês e no trimestre. Só aparecem primeiros nomes." },
+          { titulo: "Concorra a prêmios", texto: "O prêmio do mês muda com frequência. No trimestre há planos e kits de brindes da GetFesta para os destaques." },
+        ],
+      },
+      {
+        tipo: "dica",
+        titulo: "Participação de verdade",
+        texto:
+          "Para concorrer, é preciso fazer um mínimo de moedas no período e ter o cadastro confirmado. As regras completas, os limites e as datas ficam na página de moedas e dúvidas, sempre atualizadas.",
+      },
+      {
+        tipo: "faq",
+        itens: [
+          {
+            p: "Preciso pagar para participar da Guilda?",
+            r: "Não. Basta ter cadastro no GetFesta, seja como cliente, empresa ou profissional.",
+          },
+          {
+            p: "Onde vejo meu saldo e o ranking?",
+            r: "Na página de moedas, depois de entrar na sua conta. Lá você também vê o extrato e o que falta para o próximo nível.",
+          },
+        ],
+      },
+    ],
+    cta: {
+      texto: "Crie sua conta, entre na Guilda e comece a juntar moedas hoje.",
+      botao: "Criar minha conta",
+      href: "/cadastro",
+    },
+  },
   {
     slug: "temas-de-festa-infantil-mais-procurados-2026",
     imagem: "/blog/temas-de-festa-infantil-mais-procurados-2026.webp",
