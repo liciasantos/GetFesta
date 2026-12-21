@@ -12,6 +12,9 @@ import DisponibilidadeCalendar from "@/components/DisponibilidadeCalendar";
 import AlterarSenhaForm from "@/components/AlterarSenhaForm";
 import ExcluirContaForm from "@/components/ExcluirContaForm";
 import WhatsAppAvisos from "@/components/WhatsAppAvisos";
+import AlertasVagasForm from "@/components/AlertasVagasForm";
+import { getAlertasVagas, getCidadesParaAlerta } from "@/lib/data/alertas-vagas";
+import { getResumoAvaliacoesProfissional } from "@/lib/data/profissionais";
 import WhatsAppConvite from "@/components/WhatsAppConvite";
 import PortfolioPdfUpload from "@/components/PortfolioPdfUpload";
 import VideoLinkManager from "@/components/VideoLinkManager";
@@ -79,7 +82,7 @@ export default async function PerfilProfissionalPage({
   ]);
   if (!perfil) redirect("/entrar");
 
-  const [avaliacoesPendentes, situacaoAvaliacao, notasDasEmpresas, totalTrabalhos] = await Promise.all([
+  const [avaliacoesPendentes, situacaoAvaliacao, notasDasEmpresas, totalTrabalhos, alertasVagas, alertasCidades, resumoAvaliacoes] = await Promise.all([
     listAvaliacoesEmpresaPendentes(session.usuarioId),
     situacaoAvaliacaoVagas(
       session.usuarioId,
@@ -87,6 +90,9 @@ export default async function PerfilProfissionalPage({
     ),
     notasEmpresas(vagas.map((v) => v.empresa_id)),
     countVagasConcluidasProfissional(session.usuarioId),
+    getAlertasVagas(session.usuarioId),
+    getCidadesParaAlerta(session.usuarioId),
+    getResumoAvaliacoesProfissional(session.usuarioId),
   ]);
 
   // Datas como YYYY-MM-DD e "hoje" no fuso de Brasília calculado aqui, no servidor
@@ -283,6 +289,7 @@ export default async function PerfilProfissionalPage({
           semCpf={!perfil.cpf}
           catalogoIncompleto={!perfil.bairro_id || perfil.categorias.length === 0}
           itensPerfil={itensPerfil}
+          avaliacoes={resumoAvaliacoes}
           numeros={{
             emAnalise: candidaturasEmAnalise,
             trabalhos: totalTrabalhos,
@@ -409,6 +416,13 @@ export default async function PerfilProfissionalPage({
       <div className="mt-5 rounded-xl border border-border bg-surface p-5">
         <PerfilProfissionalForm perfil={perfil} categorias={categorias} cidades={cidades} />
       </div>
+
+      {alertasCidades.estado && (
+        <div id="alertas-vagas" className="mt-5 rounded-xl border border-border bg-surface p-5">
+          <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-muted-2">Alertas de vagas</h2>
+          <AlertasVagasForm alertas={alertasVagas} cidades={alertasCidades.cidades} estado={alertasCidades.estado} />
+        </div>
+      )}
 
       <WhatsAppAvisos usuarioId={session.usuarioId} tipo="profissional" />
 

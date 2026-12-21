@@ -8,6 +8,8 @@ import { formatCurrencyBRL } from "@/lib/format";
 import { nomeDaVaga } from "@/lib/vaga";
 import type { VagaProfissional } from "@/components/VagasProfissionalLista";
 import type { AvaliacaoPendente } from "@/lib/data/avaliacoes-empresa";
+import type { ResumoAvaliacoes } from "@/lib/data/profissionais";
+import MinhasAvaliacoes from "@/components/profissional/MinhasAvaliacoes";
 
 const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 
@@ -27,6 +29,7 @@ type Props = {
   catalogoIncompleto: boolean;
   itensPerfil: ItemPerfil[];
   numeros: { emAnalise: number; trabalhos: number; nota: number | null; totalAvaliacoes: number };
+  avaliacoes: ResumoAvaliacoes;
 };
 
 function diasEntre(de: string, ate: string) {
@@ -193,6 +196,8 @@ export default function InicioProfissional(p: Props) {
               />
             </div>
           </section>
+
+          <MinhasAvaliacoes resumo={p.avaliacoes} />
 
           {/* perfil completo */}
           <section aria-labelledby="inicio-perfil" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5">

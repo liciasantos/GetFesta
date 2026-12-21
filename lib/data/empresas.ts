@@ -323,3 +323,43 @@ export async function getEstatisticasPlataforma(): Promise<PlataformaStats> {
     tempoRespostaMedioMinutos: row?.tempo_resposta_medio ? Math.round(Number(row.tempo_resposta_medio)) : null,
   };
 }
+
+export type ItemPerfilEmpresa = { rotulo: string; feito: boolean; detalhe?: string };
+
+/** Checklist do perfil da empresa (cartão "Seu perfil está X% completo" no painel).
+ * Cada item é o que mais pesa para o cliente confiar e para a empresa aparecer nas buscas. */
+export async function getChecklistPerfilEmpresa(empresaId: string): Promise<ItemPerfilEmpresa[]> {
+  const r = await queryOne<{
+    logo: boolean;
+    descricao: number;
+    telefone: boolean;
+    instagram: boolean;
+    cnpj_validado: boolean;
+    categorias: string;
+    areas: string;
+    fotos: string;
+  }>(
+    `SELECT (e.logo_url IS NOT NULL AND e.logo_url <> '') AS logo,
+            length(btrim(COALESCE(e.descricao, ''))) AS descricao,
+            (COALESCE(btrim(e.telefone_contato), '') <> '') AS telefone,
+            (COALESCE(btrim(e.instagram), '') <> '') AS instagram,
+            e.cnpj_validado,
+            (SELECT count(*) FROM empresa_categorias WHERE empresa_id = e.usuario_id) AS categorias,
+            (SELECT count(*) FROM empresa_areas_atuacao WHERE empresa_id = e.usuario_id) AS areas,
+            (SELECT count(*) FROM empresa_galeria WHERE empresa_id = e.usuario_id) AS fotos
+       FROM empresas e WHERE e.usuario_id = $1`,
+    [empresaId]
+  );
+  if (!r) return [];
+  const fotos = Number(r.fotos);
+  return [
+    { rotulo: "Logo da empresa", feito: r.logo },
+    { rotulo: "Descrição do seu trabalho", feito: Number(r.descricao) >= 40, detalhe: "pelo menos 40 letras" },
+    { rotulo: "Categorias de atuação", feito: Number(r.categorias) > 0 },
+    { rotulo: "Cidades e bairros atendidos", feito: Number(r.areas) > 0 },
+    { rotulo: "WhatsApp de contato", feito: r.telefone },
+    { rotulo: "Instagram", feito: r.instagram },
+    { rotulo: "Fotos na galeria", feito: fotos >= 3, detalhe: `${fotos} de 3` },
+    { rotulo: "CNPJ validado", feito: r.cnpj_validado },
+  ];
+}

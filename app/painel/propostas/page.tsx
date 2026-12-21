@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { criarProposta, excluirProposta } from "@/lib/actions/propostas";
-import { getDadosEmpresaContrato } from "@/lib/data/contratos";
+import { getDadosEmpresaContrato, getSlugsCategoriasEmpresa } from "@/lib/data/contratos";
 import { getUsoPropostas, listPropostas } from "@/lib/data/propostas";
-import { dataBR, moeda } from "@/lib/contratos";
+import { dataBR, modelosParaEmpresa, moeda } from "@/lib/contratos";
 import { CATEGORIAS_PROPOSTA, STATUS_PROPOSTA } from "@/lib/propostas";
-import { Badge, buttonClass } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import DadosEmpresaForm from "@/components/contratos/DadosEmpresaForm";
+import GradeModelos from "@/components/contratos/GradeModelos";
 
 export const metadata: Metadata = { title: "Propostas", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -20,16 +21,17 @@ export default async function PropostasPage({ searchParams }: { searchParams: Pr
   if (!session || session.tipo !== "empresa") redirect("/entrar?tipo=empresa");
   const sp = await searchParams;
 
-  const [empresa, propostas, uso] = await Promise.all([
+  const [empresa, propostas, uso, slugsCategorias] = await Promise.all([
     getDadosEmpresaContrato(session.usuarioId),
     listPropostas(session.usuarioId),
     getUsoPropostas(session.usuarioId),
+    getSlugsCategoriasEmpresa(session.usuarioId),
   ]);
+  const sugeridos = modelosParaEmpresa(slugsCategorias);
   if (!empresa) redirect("/painel");
 
   const noLimite = uso.limite !== null && uso.usados >= uso.limite;
   const dadosCompletos = !!empresa.pagamentoInfo;
-  const categorias = Object.keys(CATEGORIAS_PROPOSTA) as Array<keyof typeof CATEGORIAS_PROPOSTA>;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
@@ -71,18 +73,7 @@ export default async function PropostasPage({ searchParams }: { searchParams: Pr
         )}
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {categorias.map((k) => (
-          <form key={k} action={criarProposta} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
-            <input type="hidden" name="modelo" value={k} />
-            <h3 className="text-[15px] font-extrabold leading-tight">{CATEGORIAS_PROPOSTA[k].nome}</h3>
-            <p className="text-[12.5px] text-muted">{CATEGORIAS_PROPOSTA[k].resumo}</p>
-            <button disabled={noLimite} className={`${buttonClass("secondary", "sm")} mt-auto self-start`}>
-              Usar este modelo
-            </button>
-          </form>
-        ))}
-      </div>
+      <GradeModelos action={criarProposta} info={CATEGORIAS_PROPOSTA} destaque={sugeridos.destaque} outros={sugeridos.outros} noLimite={noLimite} />
 
       <h2 className="mt-10 text-[16px] font-extrabold">Suas propostas</h2>
       {propostas.length === 0 ? (

@@ -410,3 +410,35 @@ export function formatarTelefone(v: string): string {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return v.trim();
 }
+
+/** Qual modelo de contrato/proposta combina com cada categoria que a empresa
+ * escolhe no perfil. Categoria sem modelo próprio (papelaria, brindes, música...)
+ * cai no modelo genérico, que a empresa edita à vontade. */
+const MODELO_POR_CATEGORIA_EMPRESA: Record<string, CategoriaContrato> = {
+  buffet: "buffet",
+  estacoes: "buffet",
+  decoracao: "decoracao",
+  decoracao_pegue_monte: "decoracao",
+  baloes: "decoracao",
+  centro_de_mesa: "decoracao",
+  animacao: "animacao",
+  brinquedos: "animacao",
+  personagens_vivos: "personagem_vivo",
+  fotografia: "foto_video",
+  sitios: "espaco",
+  saloes: "espaco",
+};
+
+/** Separa os modelos em "do seu tipo de trabalho" e "outros", a partir das
+ * categorias da empresa. O modelo genérico (básico) entra sempre em destaque,
+ * para quem não tem modelo específico poder editar o básico. */
+export function modelosParaEmpresa(slugsCategorias: string[]): { destaque: CategoriaContrato[]; outros: CategoriaContrato[] } {
+  const destaque: CategoriaContrato[] = [];
+  for (const slug of slugsCategorias) {
+    const m = MODELO_POR_CATEGORIA_EMPRESA[slug];
+    if (m && !destaque.includes(m)) destaque.push(m);
+  }
+  destaque.push("generico");
+  const outros = (Object.keys(CATEGORIAS_CONTRATO) as CategoriaContrato[]).filter((k) => !destaque.includes(k));
+  return { destaque, outros };
+}

@@ -160,6 +160,11 @@ export type CandidatoVaga = {
   candidatado_em: string;
   /** 'candidatado' | 'selecionado' | 'recusado' */
   status: string;
+  /** avaliações que as empresas deram a esse profissional (anônimas) */
+  nota_media: number | null;
+  total_avaliacoes: number;
+  /** motivos mais citados nas avaliações, do mais para o menos citado */
+  motivos: { slug: string; qtd: number }[];
 };
 
 /** Contato do profissional só é retornado pra empresa dona da vaga (join com
@@ -171,7 +176,12 @@ export async function listCandidatosDaVaga(vagaId: string, empresaId: string): P
             CASE WHEN p.foto_perfil_url LIKE 'data:%' THEN '/api/profissional/' || p.usuario_id || '/foto?v=' || length(p.foto_perfil_url)
                  ELSE p.foto_perfil_url END AS foto_perfil_url,
             u.telefone,
-            vc.criado_em AS candidatado_em, vc.status
+            vc.criado_em AS candidatado_em, vc.status,
+            (SELECT ROUND(AVG(ap.nota)::numeric, 1)::float FROM avaliacoes_profissional ap WHERE ap.profissional_id = p.usuario_id) AS nota_media,
+            (SELECT COUNT(*)::int FROM avaliacoes_profissional ap WHERE ap.profissional_id = p.usuario_id) AS total_avaliacoes,
+            (SELECT COALESCE(json_agg(json_build_object('slug', t.m, 'qtd', t.n) ORDER BY t.n DESC, t.m), '[]'::json)
+               FROM (SELECT m, count(*)::int AS n FROM avaliacoes_profissional ap, unnest(ap.motivos) AS m
+                      WHERE ap.profissional_id = p.usuario_id GROUP BY m ORDER BY count(*) DESC, m) t) AS motivos
      FROM vaga_candidaturas vc
      JOIN vagas_profissionais v ON v.id = vc.vaga_id AND v.empresa_id = $2
      JOIN profissionais p ON p.usuario_id = vc.profissional_id
@@ -182,11 +192,11 @@ export async function listCandidatosDaVaga(vagaId: string, empresaId: string): P
   );
 }
 
-export type AvaliacaoVaga = { nota: number; comentario: string | null };
+export type AvaliacaoVaga = { nota: number; comentario: string | null; motivos: string[] };
 
 export async function getAvaliacaoDaVaga(vagaId: string, empresaId: string, profissionalId: string): Promise<AvaliacaoVaga | null> {
   return queryOne<AvaliacaoVaga>(
-    `SELECT nota, comentario FROM avaliacoes_profissional WHERE vaga_id = $1 AND empresa_id = $2 AND profissional_id = $3`,
+    `SELECT nota, comentario, motivos FROM avaliacoes_profissional WHERE vaga_id = $1 AND empresa_id = $2 AND profissional_id = $3`,
     [vagaId, empresaId, profissionalId]
   );
 }

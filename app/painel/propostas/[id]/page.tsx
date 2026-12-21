@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { getDadosEmpresaContrato } from "@/lib/data/contratos";
-import { getProposta } from "@/lib/data/propostas";
+import { getLinkProposta, getProposta } from "@/lib/data/propostas";
 import PropostaEditor from "@/components/propostas/PropostaEditor";
 
 export const metadata: Metadata = { title: "Editar proposta", robots: { index: false } };
@@ -14,7 +14,11 @@ export default async function PropostaPage({ params }: { params: Promise<{ id: s
   if (!session || session.tipo !== "empresa") redirect("/entrar?tipo=empresa");
   const { id } = await params;
 
-  const [proposta, empresa] = await Promise.all([getProposta(id, session.usuarioId), getDadosEmpresaContrato(session.usuarioId)]);
+  const [proposta, empresa, link] = await Promise.all([
+    getProposta(id, session.usuarioId),
+    getDadosEmpresaContrato(session.usuarioId),
+    getLinkProposta(id, session.usuarioId),
+  ]);
   if (!proposta || !empresa) notFound();
 
   return (
@@ -36,6 +40,7 @@ export default async function PropostaPage({ params }: { params: Promise<{ id: s
         secoesIniciais={proposta.secoes}
         empresa={empresa}
         hojeIso={new Date().toISOString()}
+        link={link}
       />
     </div>
   );

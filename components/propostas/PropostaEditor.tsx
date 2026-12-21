@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { mudarStatusProposta, salvarProposta } from "@/lib/actions/propostas";
+import { criarContratoDaProposta, gerarLinkProposta, mudarStatusProposta, salvarProposta } from "@/lib/actions/propostas";
+import type { LinkProposta } from "@/lib/data/propostas";
+import BotaoEnviar from "@/components/BotaoEnviar";
+import Link from "next/link";
 import { moeda, montarTexto, novoIdClausula, type CategoriaContrato, type DadosEmpresaContrato } from "@/lib/contratos";
 import {
   CAMPOS_PROPOSTA,
@@ -40,6 +43,7 @@ export default function PropostaEditor({
   secoesIniciais,
   empresa,
   hojeIso,
+  link,
 }: {
   id: string;
   categoria: CategoriaContrato;
@@ -50,6 +54,7 @@ export default function PropostaEditor({
   secoesIniciais: Secao[];
   empresa: DadosEmpresaContrato;
   hojeIso: string;
+  link: LinkProposta;
 }) {
   const [titulo, setTitulo] = useState(tituloInicial);
   const [dados, setDados] = useState(dadosIniciais);
@@ -204,6 +209,46 @@ export default function PropostaEditor({
     }
   };
 
+  const aceita = !!link.aceitaEm;
+
+  /** Gera o link (ou reaproveita) depois de salvar, e marca como enviada. */
+  const obterLink = async (): Promise<string | null> => {
+    if (!(await gravar())) return null;
+    const r = await gerarLinkProposta(id);
+    if (r.error || !r.url) {
+      toast(r.error ?? "Não foi possível gerar o link", "erro");
+      return null;
+    }
+    setStatus("enviada");
+    return r.url;
+  };
+
+  const copiarLink = () =>
+    iniciar(async () => {
+      const url = await obterLink();
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Link copiado! Cole na conversa com o cliente.");
+      } catch {
+        toast(url);
+      }
+    });
+
+  const enviarLinkWhatsapp = () =>
+    iniciar(async () => {
+      const tel = dados.clienteWhatsapp.replace(/\D/g, "");
+      if (tel.length < 10) {
+        toast("Preencha o WhatsApp do cliente para enviar o link", "erro");
+        return;
+      }
+      const url = await obterLink();
+      if (!url) return;
+      const primeiro = dados.clienteNome.split(" ")[0];
+      const msg = `Olá${primeiro ? `, ${primeiro}` : ""}! Preparei a proposta para o seu evento. Dá para ver tudo e aceitar por aqui: ${url} - ${empresa.nomeFantasia}`;
+      window.location.assign(`https://wa.me/${tel.startsWith("55") ? tel : `55${tel}`}?text=${encodeURIComponent(msg)}`);
+    });
+
   const trocarStatus = (novo: StatusProposta) =>
     iniciar(async () => {
       const r = await mudarStatusProposta(id, novo);
@@ -229,6 +274,16 @@ export default function PropostaEditor({
         <button type="button" onClick={copiarTexto} className={buttonClass("ghost", "sm")}>
           <Icon name="copy" className="h-4 w-4" /> Copiar texto
         </button>
+        {!aceita && (
+          <>
+            <button type="button" onClick={enviarLinkWhatsapp} disabled={pendente} className={buttonClass("whatsapp", "sm")}>
+              <Icon name="chat" className="h-4 w-4" /> Enviar link para aceitar
+            </button>
+            <button type="button" onClick={copiarLink} disabled={pendente} className={buttonClass("ghost", "sm")}>
+              <Icon name="copy" className="h-4 w-4" /> Copiar link
+            </button>
+          </>
+        )}
         <span className="ml-auto flex items-center gap-2 text-[12.5px] text-muted">
           <label htmlFor="proposta-status" className="font-bold">
             Status
@@ -247,6 +302,35 @@ export default function PropostaEditor({
           </select>
         </span>
       </div>
+      {aceita && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-ok bg-ok-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[14px] font-semibold text-ok">
+            🎉 Aceita por {link.aceiteNome} em {link.aceitaEm}. A proposta não pode mais ser alterada.
+          </p>
+          {link.contratoId ? (
+            <Link href={`/painel/contratos/${link.contratoId}`} className={buttonClass("primary", "sm")}>
+              Abrir o contrato
+            </Link>
+          ) : (
+            <form action={criarContratoDaProposta}>
+              <input type="hidden" name="id" value={id} />
+              <BotaoEnviar carregando="Criando contrato..." className={buttonClass("primary", "sm")}>
+                Criar contrato a partir desta proposta
+              </BotaoEnviar>
+            </form>
+          )}
+        </div>
+      )}
+      {!aceita && link.recusadaEm && (
+        <p className="mb-4 rounded-xl border border-border bg-surface-alt p-3 text-[13.5px] text-muted">
+          O cliente recusou em {link.recusadaEm}.{link.recusaMotivo ? ` Motivo: ${link.recusaMotivo}` : ""} Se ajustar a proposta e enviar o link de novo, ela volta a valer.
+        </p>
+      )}
+      {!aceita && !link.recusadaEm && link.token && (
+        <p className="mb-4 text-[13px] text-muted">
+          {link.visualizadaEm ? `👀 O cliente abriu a proposta em ${link.visualizadaEm}. Ainda não aceitou.` : "Link enviado. O cliente ainda não abriu a proposta."}
+        </p>
+      )}
       {sujo && <p className="mb-3 text-[12.5px] font-semibold text-note-text">Você tem alterações não salvas.</p>}
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">

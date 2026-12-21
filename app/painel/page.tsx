@@ -14,7 +14,8 @@ import {
   listVinculos,
   type AtividadeRecente,
 } from "@/lib/data/painel";
-import { getPainelHeaderInfo } from "@/lib/data/empresas";
+import { getChecklistPerfilEmpresa, getPainelHeaderInfo } from "@/lib/data/empresas";
+import PerfilCompletoEmpresa from "@/components/painel/PerfilCompletoEmpresa";
 import { getPosicaoEmpresa } from "@/lib/data/ranking";
 import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
 import ContratosDestaque from "@/components/painel/ContratosDestaque";
@@ -47,7 +48,7 @@ export default async function PainelPage() {
   const session = await getSession();
   if (!session || session.tipo !== "empresa") redirect("/entrar");
 
-  const [kpis, assinatura, vinculos, header, leads, planos, periodos, config, atividades, resumoPermuta, posicaoRanking] = await Promise.all([
+  const [kpis, assinatura, vinculos, header, leads, planos, periodos, config, atividades, resumoPermuta, posicaoRanking, checklistPerfil] = await Promise.all([
     getPainelKpis(session.usuarioId),
     getAssinaturaAtiva(session.usuarioId),
     listVinculos(session.usuarioId),
@@ -59,6 +60,7 @@ export default async function PainelPage() {
     getAtividadesRecentes(session.usuarioId, 5),
     getResumoPermutaPainel(session.usuarioId),
     getPosicaoEmpresa(session.usuarioId),
+    getChecklistPerfilEmpresa(session.usuarioId),
   ]);
   const nomeFantasia = header?.nomeFantasia ?? null;
   const slug = header?.slug ?? null;
@@ -129,6 +131,8 @@ export default async function PainelPage() {
             }
           />
         )}
+
+        <PerfilCompletoEmpresa itens={checklistPerfil} className="mb-5" />
 
         <PremioMoedasCard usuarioId={session.usuarioId} />
 

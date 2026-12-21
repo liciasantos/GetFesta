@@ -230,3 +230,47 @@ export async function listProfissionaisCompativeis(
   );
 }
 
+
+export type ResumoAvaliacoes = {
+  total: number;
+  media: number | null;
+  /** índice 0 = 1 estrela ... 4 = 5 estrelas */
+  distribuicao: [number, number, number, number, number];
+  motivos: { slug: string; quantidade: number }[];
+  /** mensagens livres, sem nome da empresa e sem a vaga: só nota, texto e mês */
+  mensagens: { id: string; nota: number; comentario: string; motivos: string[]; criadoEm: Date }[];
+};
+
+/** Tudo que o profissional vê sobre as avaliações que recebeu - sempre anônimo. */
+export async function getResumoAvaliacoesProfissional(profissionalId: string): Promise<ResumoAvaliacoes> {
+  const [dist, motivos, mensagens] = await Promise.all([
+    query<{ nota: number; qtd: string }>(`SELECT nota, count(*)::text AS qtd FROM avaliacoes_profissional WHERE profissional_id = $1 GROUP BY nota`, [profissionalId]),
+    query<{ slug: string; qtd: string }>(
+      `SELECT m AS slug, count(*)::text AS qtd FROM avaliacoes_profissional, unnest(motivos) AS m
+        WHERE profissional_id = $1 GROUP BY m ORDER BY count(*) DESC, m LIMIT 20`,
+      [profissionalId]
+    ),
+    query<{ id: string; nota: number; comentario: string; motivos: string[]; criado_em: Date }>(
+      `SELECT id, nota, comentario, motivos, criado_em FROM avaliacoes_profissional
+        WHERE profissional_id = $1 AND comentario IS NOT NULL AND btrim(comentario) <> ''
+        ORDER BY criado_em DESC LIMIT 20`,
+      [profissionalId]
+    ),
+  ]);
+  const distribuicao: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  let soma = 0;
+  let total = 0;
+  for (const d of dist) {
+    const q = Number(d.qtd);
+    distribuicao[d.nota - 1] = q;
+    soma += d.nota * q;
+    total += q;
+  }
+  return {
+    total,
+    media: total ? Math.round((soma / total) * 100) / 100 : null,
+    distribuicao,
+    motivos: motivos.map((m) => ({ slug: m.slug, quantidade: Number(m.qtd) })),
+    mensagens: mensagens.map((m) => ({ id: m.id, nota: m.nota, comentario: m.comentario, motivos: m.motivos ?? [], criadoEm: m.criado_em })),
+  };
+}

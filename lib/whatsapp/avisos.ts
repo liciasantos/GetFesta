@@ -80,14 +80,20 @@ export function avisarVagaNova(vagaId: string) {
   return seguro("vaga_nova", async () => {
     const v = await vagaInfo(vagaId);
     if (!v) return;
-    const profs = await query<{ usuario_id: string }>(
-      `SELECT p.usuario_id FROM profissionais p
+    // preferências do profissional (profissional_alertas): cidades, valor mínimo e canal.
+    // Sem linha salva = tudo do estado, pelos dois canais (como era antes).
+    const profs = await query<{ usuario_id: string; via_whatsapp: boolean; via_push: boolean }>(
+      `SELECT p.usuario_id, COALESCE(al.via_whatsapp, TRUE) AS via_whatsapp, COALESCE(al.via_push, TRUE) AS via_push
+         FROM profissionais p
          JOIN usuarios u ON u.id = p.usuario_id AND ${SQL_RECEBE_AVISO}
          JOIN bairros pb ON pb.id = p.bairro_id
          JOIN cidades pci ON pci.id = pb.cidade_id
          JOIN vagas_profissionais v ON v.id = $1
          JOIN cidades ci ON ci.id = v.cidade_id
+         LEFT JOIN profissional_alertas al ON al.profissional_id = p.usuario_id
         WHERE pci.estado = ci.estado
+          AND (al.profissional_id IS NULL OR cardinality(al.cidades) = 0 OR v.cidade_id = ANY(al.cidades))
+          AND (al.valor_minimo IS NULL OR v.valor IS NULL OR v.valor >= al.valor_minimo)
           AND (v.sexo_desejado = 'indiferente' OR v.sexo_desejado = p.sexo)
           AND EXISTS (SELECT 1 FROM profissional_categorias pc WHERE pc.profissional_id = p.usuario_id AND pc.categoria_id = v.categoria_profissional_id)`,
       [vagaId]
@@ -98,10 +104,10 @@ export function avisarVagaNova(vagaId: string) {
       `Veja e candidate-se:\n${urlSite()}/vaga/${v.id}`;
     await enfileirar(
       "vaga_nova",
-      profs.map((p) => ({ usuarioId: p.usuario_id, chave: `vaga_nova:${vagaId}:${p.usuario_id}`, texto }))
+      profs.filter((p) => p.via_whatsapp).map((p) => ({ usuarioId: p.usuario_id, chave: `vaga_nova:${vagaId}:${p.usuario_id}`, texto }))
     );
     await enviarPush(
-      profs.map((p) => p.usuario_id),
+      profs.filter((p) => p.via_push).map((p) => p.usuario_id),
       {
         titulo: "📣 Nova vaga para você",
         texto: `${nomeDaVaga(v)} · ${v.nome_fantasia} · ${v.data} às ${v.hora} · ${v.cidade_nome}`,

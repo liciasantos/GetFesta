@@ -11,6 +11,7 @@ import ClarityScript from "@/components/ClarityScript";
 import GoogleTagManagerScript, { GoogleTagManagerNoScript } from "@/components/GoogleTagManager";
 import MobileAccountNav from "@/components/MobileAccountNav";
 import PwaServiceWorker from "@/components/PwaServiceWorker";
+import ProgressoNavegacao from "@/components/ProgressoNavegacao";
 import VoltarAoTopo from "@/components/VoltarAoTopo";
 import PedirNotificacoes from "@/components/app/PedirNotificacoes";
 import { vapidPublicKey } from "@/lib/push";
@@ -95,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <GoogleTagManagerNoScript />
         <GoogleAdsenseHead />
         <ClarityScript />
+        <ProgressoNavegacao />
         <SiteHeader />
         <main className="flex-1">
           <MobileAccountNav tipo={session?.tipo ?? null} vagasBadge={vagasBadge}>{children}</MobileAccountNav>

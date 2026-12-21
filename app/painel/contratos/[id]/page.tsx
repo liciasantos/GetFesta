@@ -10,10 +10,11 @@ import ContratoEditor from "@/components/contratos/ContratoEditor";
 export const metadata: Metadata = { title: "Editar contrato", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ContratoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ContratoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ importado?: string }> }) {
   const session = await getSession();
   if (!session || session.tipo !== "empresa") redirect("/entrar?tipo=empresa");
   const { id } = await params;
+  const importado = (await searchParams).importado === "1";
 
   const [contrato, empresa] = await Promise.all([getContrato(id, session.usuarioId), getDadosEmpresaContrato(session.usuarioId)]);
   if (!contrato || !empresa) notFound();
@@ -37,6 +38,11 @@ export default async function ContratoPage({ params }: { params: Promise<{ id: s
         </Link>
       </div>
       <p className="mb-5 text-sm text-muted">Preencha os dados à esquerda. O contrato aparece pronto à direita e você pode editar qualquer cláusula.</p>
+      {importado && (
+        <div className="mb-5 rounded-xl border border-note-border bg-note-bg p-4 text-[13.5px] leading-relaxed text-note-text">
+          <b>Contrato importado.</b> Separamos o texto do seu arquivo em cláusulas. Confira cada uma (títulos e parágrafos podem precisar de ajuste), preencha os dados do cliente e, se quiser, salve como modelo para usar de novo. Se quiser que algum dado entre sozinho no texto, use os campos automáticos do editor.
+        </div>
+      )}
       <ContratoEditor
         id={contrato.id}
         categoria={contrato.categoria}

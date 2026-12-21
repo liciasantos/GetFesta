@@ -4,6 +4,7 @@ import { nomeDaVaga } from "@/lib/vaga";
 import { Icon } from "@/components/Icon";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import ResumoAvaliacaoCandidato from "@/components/profissional/ResumoAvaliacaoCandidato";
 import { getAvaliacaoDaVaga, getVagaDaEmpresa, listCandidatosDaVaga } from "@/lib/data/vagas";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -145,6 +146,7 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
                   candidatou-se em {formatDateBR(c.candidatado_em)}
                   {c.status !== "candidatado" && ` · ${CANDIDATURA_LABEL[c.status] ?? c.status}`}
                 </div>
+                <ResumoAvaliacaoCandidato nota={c.nota_media} total={c.total_avaliacoes} motivos={c.motivos} />
               </div>
             </Link>
             <div className="flex items-center gap-2">

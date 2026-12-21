@@ -3,7 +3,8 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getMeuPerfilProfissional, getTelefoneProfissional, listComentariosProfissional } from "@/lib/data/profissionais";
+import { getMeuPerfilProfissional, getResumoAvaliacoesProfissional, getTelefoneProfissional, listComentariosProfissional } from "@/lib/data/profissionais";
+import AvaliacoesParaEmpresa from "@/components/profissional/AvaliacoesParaEmpresa";
 import { formatDateBR } from "@/lib/format";
 import { listBloqueiosIndisponibilidade } from "@/lib/data/disponibilidade";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -45,10 +46,11 @@ export default async function PerfilProfissionalParaEmpresaPage({ params }: { pa
   const perfil = await getMeuPerfilProfissional(id);
   if (!perfil) notFound();
 
-  const [telefone, bloqueiosDisponibilidade, comentarios] = await Promise.all([
+  const [telefone, bloqueiosDisponibilidade, comentarios, resumoAvaliacoes] = await Promise.all([
     getTelefoneProfissional(perfil.usuario_id),
     listBloqueiosIndisponibilidade(perfil.usuario_id),
     listComentariosProfissional(perfil.usuario_id),
+    getResumoAvaliacoesProfissional(perfil.usuario_id),
   ]);
   const diasInteiros = bloqueiosDisponibilidade.filter((b) => !b.horaInicio);
   const horariosEspecificos = bloqueiosDisponibilidade.filter((b) => b.horaInicio);
@@ -269,6 +271,8 @@ export default async function PerfilProfissionalParaEmpresaPage({ params }: { pa
           </>
         )}
       </div>
+
+      <AvaliacoesParaEmpresa resumo={resumoAvaliacoes} />
 
       {comentarios.length > 0 && (
         <div className="mt-5 rounded-xl border border-border bg-surface p-5">

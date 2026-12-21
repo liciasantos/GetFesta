@@ -105,3 +105,102 @@ export async function getUsoPropostas(empresaId: string): Promise<UsoPropostas> 
     plano: assinatura?.nome ?? "Grátis",
   };
 }
+
+export type LinkProposta = {
+  token: string | null;
+  /** textos já formatados (dd/mm/aaaa às hh:mm, horário de Brasília) */
+  visualizadaEm: string | null;
+  aceitaEm: string | null;
+  aceiteNome: string | null;
+  recusadaEm: string | null;
+  recusaMotivo: string | null;
+  contratoId: string | null;
+};
+
+const FORMATO_DATA_HORA = `'DD/MM/YYYY "às" HH24:MI'`;
+
+/** Situação do link público da proposta (para a tela da empresa). */
+export async function getLinkProposta(id: string, empresaId: string): Promise<LinkProposta> {
+  const r = await queryOne<{
+    token: string | null;
+    visualizada: string | null;
+    aceita: string | null;
+    aceite_nome: string | null;
+    recusada: string | null;
+    recusa_motivo: string | null;
+    contrato_id: string | null;
+  }>(
+    `SELECT token,
+            to_char(visualizada_em AT TIME ZONE 'America/Sao_Paulo', ${FORMATO_DATA_HORA}) AS visualizada,
+            to_char(aceita_em AT TIME ZONE 'America/Sao_Paulo', ${FORMATO_DATA_HORA}) AS aceita,
+            aceite->>'nome' AS aceite_nome,
+            to_char(recusada_em AT TIME ZONE 'America/Sao_Paulo', ${FORMATO_DATA_HORA}) AS recusada,
+            recusa_motivo, contrato_id
+       FROM propostas WHERE id = $1 AND empresa_id = $2`,
+    [id, empresaId]
+  );
+  return {
+    token: r?.token ?? null,
+    visualizadaEm: r?.visualizada ?? null,
+    aceitaEm: r?.aceita ?? null,
+    aceiteNome: r?.aceite_nome ?? null,
+    recusadaEm: r?.recusada ?? null,
+    recusaMotivo: r?.recusa_motivo ?? null,
+    contratoId: r?.contrato_id ?? null,
+  };
+}
+
+export type PropostaPublica = PropostaCompleta & {
+  empresaId: string;
+  cnpj: string;
+  vencida: boolean;
+  aceitaEm: string | null;
+  aceiteNome: string | null;
+  recusadaEm: string | null;
+};
+
+/** Proposta aberta pelo link do cliente (sem login). Só devolve se o token existe. */
+export async function getPropostaPorToken(token: string): Promise<PropostaPublica | null> {
+  if (!/^[A-Za-z0-9_-]{20,48}$/.test(token)) return null;
+  const r = await queryOne<{
+    id: string;
+    empresa_id: string;
+    titulo: string;
+    categoria: string;
+    status: string;
+    dados: Partial<DadosProposta>;
+    itens: ItemProposta[];
+    secoes: Secao[];
+    cnpj: string;
+    vencida: boolean;
+    aceita: string | null;
+    aceite_nome: string | null;
+    recusada: string | null;
+  }>(
+    `SELECT p.id, p.empresa_id, p.titulo, p.categoria, p.status, p.dados, p.itens, p.secoes, e.cnpj,
+            (COALESCE(p.dados->>'validade', '') <> ''
+              AND (p.dados->>'validade')::date < (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS vencida,
+            to_char(p.aceita_em AT TIME ZONE 'America/Sao_Paulo', ${FORMATO_DATA_HORA}) AS aceita,
+            p.aceite->>'nome' AS aceite_nome,
+            to_char(p.recusada_em AT TIME ZONE 'America/Sao_Paulo', ${FORMATO_DATA_HORA}) AS recusada
+       FROM propostas p JOIN empresas e ON e.usuario_id = p.empresa_id
+      WHERE p.token = $1`,
+    [token]
+  );
+  if (!r) return null;
+  return {
+    id: r.id,
+    empresaId: r.empresa_id,
+    cnpj: r.cnpj,
+    titulo: r.titulo,
+    categoria: r.categoria as CategoriaContrato,
+    status: r.status as StatusProposta,
+    dados: { ...DADOS_PROPOSTA_VAZIOS, ...r.dados },
+    itens: Array.isArray(r.itens) ? r.itens : [],
+    secoes: Array.isArray(r.secoes) ? r.secoes : [],
+    vencida: r.vencida,
+    aceitaEm: r.aceita,
+    aceiteNome: r.aceite_nome,
+    recusadaEm: r.recusada,
+  };
+}

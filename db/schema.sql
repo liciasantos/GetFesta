@@ -1262,3 +1262,27 @@ CREATE TABLE IF NOT EXISTS propostas (
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_propostas_empresa ON propostas(empresa_id, criado_em DESC);
+
+-- Preferências de alerta de vagas do profissional (migration 2026-12-21_alertas_vagas.sql)
+-- Sem linha = comportamento de antes (todas as vagas do estado, os dois canais).
+CREATE TABLE IF NOT EXISTS profissional_alertas (
+    profissional_id UUID PRIMARY KEY REFERENCES profissionais(usuario_id) ON DELETE CASCADE,
+    cidades         INTEGER[] NOT NULL DEFAULT '{}',   -- vazio = todas as cidades do estado
+    valor_minimo    NUMERIC(10,2),                     -- NULL = qualquer valor (vaga "a combinar" sempre avisa)
+    via_whatsapp    BOOLEAN NOT NULL DEFAULT TRUE,
+    via_push        BOOLEAN NOT NULL DEFAULT TRUE,
+    atualizado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Proposta fase B: link público, aceite online e contrato gerado (migration 2026-12-21_propostas_aceite.sql)
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS token         VARCHAR(48);
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS visualizada_em TIMESTAMPTZ;          -- 1ª vez que o cliente abriu o link
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS aceita_em     TIMESTAMPTZ;
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS aceite        JSONB;                 -- {nome, ip, userAgent, hash}
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS recusada_em   TIMESTAMPTZ;
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS recusa_motivo VARCHAR(300);
+ALTER TABLE propostas ADD COLUMN IF NOT EXISTS contrato_id   UUID REFERENCES contratos(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_propostas_token ON propostas(token) WHERE token IS NOT NULL;
+
+-- Motivos rápidos da avaliação do profissional (migration 2026-12-22_avaliacao_motivos.sql)
+ALTER TABLE avaliacoes_profissional ADD COLUMN IF NOT EXISTS motivos TEXT[] NOT NULL DEFAULT '{}';

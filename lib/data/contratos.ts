@@ -181,3 +181,25 @@ export async function listEventosContrato(contratoId: string, empresaId: string)
   );
   return rows.map((r) => ({ tipo: r.tipo, ip: r.ip, criadoEm: r.criado_em }));
 }
+
+/** Slugs das categorias que a empresa escolheu no perfil (para sugerir os modelos certos). */
+export async function getSlugsCategoriasEmpresa(empresaId: string): Promise<string[]> {
+  const rows = await query<{ slug: string }>(
+    `SELECT c.slug FROM empresa_categorias ec JOIN categorias c ON c.id = ec.categoria_id WHERE ec.empresa_id = $1 ORDER BY c.id`,
+    [empresaId]
+  );
+  return rows.map((r) => r.slug);
+}
+
+/** Importar contrato (Word/PDF) é dos planos Light e Completo, com assinatura ativa e dentro do prazo. */
+export async function getPermissaoImportarContrato(empresaId: string): Promise<{ permitido: boolean; plano: string }> {
+  const a = await queryOne<{ tipo: string; nome: string }>(
+    `SELECT pl.tipo::text AS tipo, pl.nome
+       FROM assinaturas a JOIN planos pl ON pl.id = a.plano_id
+      WHERE a.usuario_id = $1 AND a.status = 'ativa' AND (a.fim_em IS NULL OR a.fim_em > now())
+        AND pl.tipo::text IN ('empresa_leads', 'empresa_completo')
+      ORDER BY a.criado_em DESC LIMIT 1`,
+    [empresaId]
+  );
+  return { permitido: !!a, plano: a?.nome ?? "Grátis" };
+}

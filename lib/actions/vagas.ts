@@ -9,6 +9,7 @@ import { retirarPremioSelecaoVaga, concluirCicloVaga } from "@/lib/data/moedas";
 import { conflitoAgenda } from "@/lib/data/disponibilidade";
 import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
 import { duracaoEntre } from "@/lib/vaga-horario";
+import { motivosValidos } from "@/lib/avaliacao-motivos";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
 import { avisarCandidatura, avisarDesistencia, avisarEnderecoVaga, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
 
@@ -556,11 +557,15 @@ export async function avaliarProfissional(
   );
   if (!vaga) return { error: "Essa vaga não pode ser avaliada." };
 
+  const motivos = motivosValidos(
+    parsed.data.nota,
+    formData.getAll("motivos").map((m) => String(m))
+  );
   await query(
-    `INSERT INTO avaliacoes_profissional (profissional_id, empresa_id, vaga_id, nota, comentario)
-     VALUES ($1,$2,$3,$4,$5)
-     ON CONFLICT (vaga_id, empresa_id, profissional_id) DO UPDATE SET nota = $4, comentario = $5`,
-    [parsed.data.profissionalId, session.usuarioId, parsed.data.vagaId, parsed.data.nota, parsed.data.comentario ?? null]
+    `INSERT INTO avaliacoes_profissional (profissional_id, empresa_id, vaga_id, nota, comentario, motivos)
+     VALUES ($1,$2,$3,$4,$5,$6)
+     ON CONFLICT (vaga_id, empresa_id, profissional_id) DO UPDATE SET nota = $4, comentario = $5, motivos = $6`,
+    [parsed.data.profissionalId, session.usuarioId, parsed.data.vagaId, parsed.data.nota, parsed.data.comentario?.trim() || null, motivos]
   );
 
   await concluirCicloVaga(parsed.data.vagaId, parsed.data.profissionalId);

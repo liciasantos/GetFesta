@@ -6,9 +6,16 @@ import { z } from "zod";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getUsoPropostas } from "@/lib/data/propostas";
+import { getUsoContratos } from "@/lib/data/contratos";
+import { novoTokenAssinatura } from "@/lib/assinatura";
+import { SITE_URL } from "@/lib/site-url";
+import { CATEGORIAS_CONTRATO, DADOS_VAZIOS, categoriaValida, clausulasDoModelo, lerValor, type DadosContrato } from "@/lib/contratos";
 import {
   CATEGORIAS_PROPOSTA,
   DADOS_PROPOSTA_VAZIOS,
+  calcularTotais,
+  type DadosProposta,
+  type ItemProposta,
   VALIDADE_PADRAO_DIAS,
   categoriaPropostaValida,
   modeloDaProposta,
@@ -103,10 +110,10 @@ export async function salvarProposta(id: string, payload: unknown): Promise<Prop
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   const r = await queryOne<{ id: string }>(
     `UPDATE propostas SET titulo = $3, dados = $4, itens = $5, secoes = $6, atualizado_em = now()
-      WHERE id = $1 AND empresa_id = $2 RETURNING id`,
+      WHERE id = $1 AND empresa_id = $2 AND aceita_em IS NULL RETURNING id`,
     [id, session.usuarioId, parsed.data.titulo, JSON.stringify(parsed.data.dados), JSON.stringify(parsed.data.itens), JSON.stringify(parsed.data.secoes)]
   );
-  if (!r) return { error: "Proposta não encontrada." };
+  if (!r) return { error: "Esta proposta já foi aceita pelo cliente e não pode mais ser alterada (ou não foi encontrada)." };
   revalidatePath("/painel/propostas");
   return { ok: true };
 }
@@ -129,4 +136,89 @@ export async function excluirProposta(formData: FormData): Promise<void> {
   if (/^[0-9a-f-]{36}$/i.test(id)) await query(`DELETE FROM propostas WHERE id = $1 AND empresa_id = $2`, [id, session.usuarioId]);
   revalidatePath("/painel/propostas");
   redirect("/painel/propostas");
+}
+
+/** Gera (ou reaproveita) o link público para o cliente ver e aceitar a proposta.
+ * Ao gerar, a proposta passa de rascunho para enviada. */
+export async function gerarLinkProposta(id: string): Promise<{ error?: string; url?: string }> {
+  const session = await sessaoEmpresa();
+  if (!session) return { error: "Sessão inválida." };
+  const p = await queryOne<{ token: string | null; aceita_em: Date | null; recusada_em: Date | null }>(
+    `SELECT token, aceita_em, recusada_em FROM propostas WHERE id = $1 AND empresa_id = $2`,
+    [id, session.usuarioId]
+  );
+  if (!p) return { error: "Proposta não encontrada." };
+  if (p.aceita_em) return { error: "Esta proposta já foi aceita." };
+  let token = p.token;
+  if (!token) {
+    token = novoTokenAssinatura();
+    await query(`UPDATE propostas SET token = $3, atualizado_em = now() WHERE id = $1 AND empresa_id = $2`, [id, session.usuarioId, token]);
+  }
+  // link novo (ou reenvio de proposta recusada) volta a valer como "enviada"
+  await query(
+    `UPDATE propostas SET status = 'enviada', recusada_em = NULL, recusa_motivo = NULL, atualizado_em = now()
+      WHERE id = $1 AND empresa_id = $2 AND status IN ('rascunho', 'recusada')`,
+    [id, session.usuarioId]
+  );
+  revalidatePath("/painel/propostas");
+  return { url: `${SITE_URL}/proposta/${token}` };
+}
+
+/** Proposta aceita → cria o contrato já preenchido com os dados dela (1 clique). */
+export async function criarContratoDaProposta(formData: FormData): Promise<void> {
+  const session = await sessaoEmpresa();
+  if (!session) redirect("/entrar?tipo=empresa");
+  const id = String(formData.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/painel/propostas");
+
+  const p = await queryOne<{
+    titulo: string;
+    categoria: string;
+    status: string;
+    dados: Partial<DadosProposta>;
+    itens: ItemProposta[];
+    contrato_id: string | null;
+  }>(`SELECT titulo, categoria, status, dados, itens, contrato_id FROM propostas WHERE id = $1 AND empresa_id = $2`, [id, session.usuarioId]);
+  if (!p) redirect("/painel/propostas");
+  if (p.contrato_id) redirect(`/painel/contratos/${p.contrato_id}`);
+  if (p.status !== "aceita") redirect(`/painel/propostas/${id}`);
+
+  const uso = await getUsoContratos(session.usuarioId);
+  if (uso.limite !== null && uso.usados >= uso.limite) redirect("/painel/contratos?limite=1");
+
+  const d = { ...DADOS_PROPOSTA_VAZIOS, ...p.dados };
+  const itens = Array.isArray(p.itens) ? p.itens : [];
+  const totais = calcularTotais(itens, d.desconto);
+  const temValor = itens.some((i) => lerValor(i.valorUnit) !== null);
+  const servicos = itens
+    .filter((i) => i.descricao.trim())
+    .map((i) => `${i.quantidade.trim() && i.quantidade.trim() !== "1" ? `${i.quantidade.trim()}x ` : ""}${i.descricao.trim()}`)
+    .join("; ")
+    .slice(0, 1500);
+  const categoria = categoriaValida(p.categoria) ? p.categoria : "generico";
+  const dadosContrato: DadosContrato = {
+    ...DADOS_VAZIOS,
+    clienteNome: d.clienteNome,
+    clienteWhatsapp: d.clienteWhatsapp,
+    clienteEmail: d.clienteEmail,
+    dataEvento: d.dataEvento,
+    horaInicio: d.horaInicio,
+    horaFim: d.horaFim,
+    convidados: d.convidados,
+    localEvento: d.localEvento,
+    servicos,
+    valorTotal: temValor ? totais.total.toFixed(2).replace(".", ",") : "",
+    sinal: d.sinal,
+    sinalPrazo: d.sinalPrazo,
+    restantePrazo: d.restantePrazo,
+  };
+
+  const novo = await queryOne<{ id: string }>(
+    `INSERT INTO contratos (empresa_id, titulo, categoria, dados, clausulas) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+    [session.usuarioId, d.clienteNome ? `${CATEGORIAS_CONTRATO[categoria].nome} - ${d.clienteNome}` : `${CATEGORIAS_CONTRATO[categoria].nome} (novo)`, categoria, JSON.stringify(dadosContrato), JSON.stringify(clausulasDoModelo(categoria))]
+  );
+  await query(`UPDATE propostas SET contrato_id = $3, atualizado_em = now() WHERE id = $1 AND empresa_id = $2`, [id, session.usuarioId, novo!.id]);
+  revalidatePath("/painel/contratos");
+  revalidatePath("/painel/propostas");
+  redirect(`/painel/contratos/${novo!.id}`);
 }
