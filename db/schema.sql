@@ -1286,3 +1286,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_propostas_token ON propostas(token) WHERE t
 
 -- Motivos rápidos da avaliação do profissional (migration 2026-12-22_avaliacao_motivos.sql)
 ALTER TABLE avaliacoes_profissional ADD COLUMN IF NOT EXISTS motivos TEXT[] NOT NULL DEFAULT '{}';
+
+-- Modelos de vaga da empresa (migration 2026-12-23_vaga_modelos.sql)
+CREATE TABLE IF NOT EXISTS vaga_modelos (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    empresa_id UUID NOT NULL REFERENCES empresas(usuario_id) ON DELETE CASCADE,
+    nome       VARCHAR(80) NOT NULL,
+    dados      JSONB NOT NULL,
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_vaga_modelos_empresa ON vaga_modelos(empresa_id, criado_em DESC);

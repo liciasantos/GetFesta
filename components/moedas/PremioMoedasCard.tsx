@@ -2,18 +2,21 @@ import Link from "next/link";
 import Moeda from "@/components/moedas/Moeda";
 import EmblemaNivel from "@/components/moedas/EmblemaNivel";
 import { getResumoMoedas } from "@/lib/data/moedas";
-import { NOME_GUILDA, PREMIOS_TRIMESTRE, PREMIO_MES, chaveMes, nivelPorMoedas, tituloDaPosicao } from "@/lib/moedas";
+import VencedoresMesAnterior from "@/components/moedas/VencedoresMesAnterior";
+import { NOME_GUILDA, PREMIOS_TRIMESTRE, nivelPorMoedas, premioDoMes, tituloDaPosicao } from "@/lib/moedas";
 
 /** Destaque da Guilda GetFesta no topo da área logada (empresa, profissional e cliente):
  * recompensa da temporada, nível com barra de progresso, moedas e posição. */
 export default async function PremioMoedasCard({ usuarioId, semBotao = false }: { usuarioId: string; semBotao?: boolean }) {
   const r = await getResumoMoedas(usuarioId);
-  const premioDoMes = PREMIO_MES.mes === chaveMes();
+  const premio = premioDoMes();
   const dias = r.mes.diasRestantes;
   const nivel = nivelPorMoedas(r.totalGeral);
   const titulo = r.posicaoMes ? tituloDaPosicao(r.posicaoMes) : null;
 
   return (
+    <>
+    <VencedoresMesAnterior className="mb-3" />
     <section
       aria-label="Recompensa da temporada"
       className="relative mb-5 overflow-hidden rounded-2xl text-white shadow-[0_18px_40px_-24px_rgba(20,12,40,.7)]"
@@ -26,7 +29,7 @@ export default async function PremioMoedasCard({ usuarioId, semBotao = false }: 
 
       <div className="relative px-7 py-5">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f5c542]">
-          {NOME_GUILDA} · {premioDoMes ? `Temporada de ${r.mes.rotulo.split(" ")[0]}` : "Temporada"}
+          {NOME_GUILDA} · {premio ? `Temporada de ${r.mes.rotulo.split(" ")[0]}` : "Temporada"}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -35,7 +38,7 @@ export default async function PremioMoedasCard({ usuarioId, semBotao = false }: 
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">Recompensa da temporada</p>
               <h2 className="text-[18px] font-extrabold leading-tight sm:text-[20px]">
-                {premioDoMes ? PREMIO_MES.titulo : `${PREMIOS_TRIMESTRE.light} e brindes`}
+                {premio ? premio.titulo : `${PREMIOS_TRIMESTRE.light} e brindes`}
               </h2>
               <p className="mt-1 text-[12.5px] text-white/75">
                 {dias > 0 ? `Faltam ${dias} ${dias === 1 ? "dia" : "dias"} para o fim da temporada.` : "A temporada termina hoje."}
@@ -95,5 +98,6 @@ export default async function PremioMoedasCard({ usuarioId, semBotao = false }: 
         )}
       </div>
     </section>
+    </>
   );
 }

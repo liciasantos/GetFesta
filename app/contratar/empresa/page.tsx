@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { listPeriodosEmpresa, listPlanosEmpresa } from "@/lib/data/painel";
-import { PLANOS_BENEFICIOS, beneficioContratosDoPlano } from "@/lib/planos-beneficios";
+import { PLANOS_BENEFICIOS, beneficiosDeRecursos } from "@/lib/planos-beneficios";
 import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 import ResumoContratacaoForm from "@/components/ResumoContratacaoForm";
@@ -38,7 +38,7 @@ export default async function ContratarEmpresaPage({
   const beneficios = [
     ...(PLANOS_BENEFICIOS.find((p) => p.nome === plano.nome)?.beneficios ?? []),
     ...(linhaPermuta ? [linhaPermuta] : []),
-    beneficioContratosDoPlano(plano.nome),
+    ...beneficiosDeRecursos(plano.nome),
   ];
 
   return (

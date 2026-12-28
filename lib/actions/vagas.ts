@@ -10,6 +10,7 @@ import { conflitoAgenda } from "@/lib/data/disponibilidade";
 import { avaliarProfissionalSchema, criarVagaSchema, enderecoVagaSchema } from "@/lib/validators";
 import { duracaoEntre } from "@/lib/vaga-horario";
 import { motivosValidos } from "@/lib/avaliacao-motivos";
+import { empresaTemPlanoPago } from "@/lib/data/contratos";
 import { sendEmail, buildVagaSelecionadaEmail, buildCandidatoDesistiuEmail } from "@/lib/email";
 import { avisarCandidatura, avisarDesistencia, avisarEnderecoVaga, avisarSelecionado, avisarVagaNova } from "@/lib/whatsapp/avisos";
 
@@ -49,32 +50,43 @@ export async function criarVaga(_prevState: VagaActionState, formData: FormData)
   if (duracaoHoras === null) return { error: "O horário de término precisa ser diferente do horário de início." };
   if (duracaoHoras < 0.5) return { error: "O evento precisa durar pelo menos 30 minutos." };
 
-  const nova = await queryOne<{ id: string }>(
-    `INSERT INTO vagas_profissionais (
-       empresa_id, categoria_profissional_id, cidade_id, bairro_id, data_evento, hora_inicio, duracao_horas, valor, descricao, sexo_desejado, vagas_desejadas, titulo,
-       endereco, endereco_instrucoes
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-    [
-      session.usuarioId,
-      parsed.data.categoriaProfissionalId,
-      parsed.data.cidadeId,
-      parsed.data.bairroId ?? null,
-      parsed.data.dataEvento,
-      parsed.data.horaInicio,
-      duracaoHoras,
-      parsed.data.valor ?? null,
-      parsed.data.descricao,
-      parsed.data.sexoDesejado ?? "indiferente",
-      parsed.data.vagasDesejadas ?? 1,
-      parsed.data.titulo || null,
-      parsed.data.endereco || null,
-      parsed.data.enderecoInstrucoes || null,
-    ]
-  );
+  // "Repetir em outras datas": cada data vira uma vaga separada (até 8 extras), com os mesmos dados
+  const extras = [...new Set(formData.getAll("datasExtras").map((d) => String(d)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))]
+    .filter((d) => d !== parsed.data.dataEvento)
+    .slice(0, 8);
+  if (extras.length > 0 && !(await empresaTemPlanoPago(session.usuarioId)))
+    return { error: "Repetir a vaga em várias datas está nos planos Light e Completo. Publique uma data por vez ou conheça os planos no seu painel." };
+  const datas = [parsed.data.dataEvento, ...extras];
+  const criadas: string[] = [];
+  for (const dataEvento of datas) {
+    const nova = await queryOne<{ id: string }>(
+      `INSERT INTO vagas_profissionais (
+         empresa_id, categoria_profissional_id, cidade_id, bairro_id, data_evento, hora_inicio, duracao_horas, valor, descricao, sexo_desejado, vagas_desejadas, titulo,
+         endereco, endereco_instrucoes
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+      [
+        session.usuarioId,
+        parsed.data.categoriaProfissionalId,
+        parsed.data.cidadeId,
+        parsed.data.bairroId ?? null,
+        dataEvento,
+        parsed.data.horaInicio,
+        duracaoHoras,
+        parsed.data.valor ?? null,
+        parsed.data.descricao,
+        parsed.data.sexoDesejado ?? "indiferente",
+        parsed.data.vagasDesejadas ?? 1,
+        parsed.data.titulo || null,
+        parsed.data.endereco || null,
+        parsed.data.enderecoInstrucoes || null,
+      ]
+    );
+    if (nova) criadas.push(nova.id);
+  }
 
-  if (nova) after(() => avisarVagaNova(nova.id));
+  for (const vagaId of criadas) after(() => avisarVagaNova(vagaId));
   revalidatePath("/painel/vagas");
-  redirect("/painel/vagas?publicada=1");
+  redirect(`/painel/vagas?publicada=1${criadas.length > 1 ? `&qtd=${criadas.length}` : ""}`);
 }
 
 /** Empresa edita uma vaga já publicada - só permitido enquanto estiver

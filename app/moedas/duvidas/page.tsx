@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Moeda from "@/components/moedas/Moeda";
 import { paginaMetadata } from "@/lib/seo";
-import { ARROBA_INSTAGRAM, HASHTAG_PARCERIA, LIMITES, MOEDAS, NIVEIS, NOME_GUILDA, PREMIOS_TRIMESTRE, PREMIO_MES } from "@/lib/moedas";
+import { ARROBA_INSTAGRAM, HASHTAG_PARCERIA, LIMITES, MOEDAS, NIVEIS, NOME_GUILDA, PREMIOS_TRIMESTRE, premioDoMes } from "@/lib/moedas";
 
 export const metadata: Metadata = paginaMetadata({
   title: "Como funcionam as moedas GetFesta | Dúvidas",
   description: "Entre na Guilda GetFesta, cumpra missões, suba de nível e concorra a ingressos, brindes e planos. Veja as regras e perguntas frequentes.",
 });
 
-const PERGUNTAS: { p: string; r: string }[] = [
+/** Função (e não constante) para o prêmio mudar de mês sem novo deploy. */
+const perguntas = (): { p: string; r: string }[] => [
   {
     p: `O que é a ${NOME_GUILDA}?`,
     r: "É o jogo de divulgação do GetFesta. Você entra na guilda ao criar a conta, cumpre missões que ajudam a plataforma a crescer, ganha moedas, sobe de nível e disputa a recompensa da temporada.",
@@ -32,7 +33,7 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: "Qual é o prêmio deste mês?",
-    r: `${PREMIO_MES.titulo}, no Cinesystem, para quem ficar em 1º lugar no ranking de moedas do mês. A cada mês o prêmio pode mudar e a gente avisa aqui e na sua área logada.`,
+    r: `${premioDoMes()?.colocacoes.join("; ") ?? "O prêmio deste mês ainda vai ser anunciado"}. A cada mês o prêmio pode mudar e a gente avisa aqui e na sua área logada.`,
   },
   {
     p: "E os prêmios do trimestre?",
@@ -84,7 +85,7 @@ export default function DuvidasMoedasPage() {
       </div>
 
       <div className="mt-6 divide-y divide-border rounded-xl border border-border bg-surface">
-        {PERGUNTAS.map((q) => (
+        {perguntas().map((q) => (
           <details key={q.p} className="group px-5 py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold">
               {q.p}

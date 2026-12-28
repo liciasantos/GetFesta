@@ -1,10 +1,15 @@
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { unstable_cache } from "next/cache";
 import { query, queryOne } from "@/lib/db";
 import {
   CORTE_EMAIL_CONFIRMADO,
   LIMITES,
   MOEDAS,
+  chaveMesAnterior,
+  periodoDaChave,
+  premioDoMes,
+  resultadoDoMesFechado,
   elegivelMes,
   elegivelTrimestre,
   periodoMes,
@@ -467,3 +472,27 @@ export async function precisaConfirmarEmail(usuarioId: string): Promise<boolean>
   );
   return !!r?.pendente;
 }
+
+export type VencedoresDoMes = {
+  /** ex.: "dezembro de 2026" */
+  mes: string;
+  vencedores: { posicao: number; nome: string; premio: string }[];
+};
+
+async function lerVencedoresDoMesAnterior(): Promise<VencedoresDoMes | null> {
+  const chave = chaveMesAnterior();
+  const premio = premioDoMes(chave);
+  if (!premio || !resultadoDoMesFechado(chave)) return null;
+  const periodo = periodoDaChave(chave);
+  const ranking = await listRankingMoedas(periodo, { limite: 20 });
+  // só quem fez o mínimo de moedas do mês concorre ao prêmio
+  const elegiveis = ranking.filter((r) => r.elegivel).slice(0, premio.colocacoes.length);
+  if (elegiveis.length === 0) return null;
+  return {
+    mes: periodo.rotulo,
+    vencedores: elegiveis.map((r, i) => ({ posicao: i + 1, nome: r.nome, premio: premio.colocacoes[i].replace(/^[^:]+:\s*/, "") })),
+  };
+}
+
+/** Vencedores do mês que acabou (primeiros nomes), a partir de 4 dias depois do fim do mês. Cache de 1 hora. */
+export const getVencedoresMesAnterior = unstable_cache(lerVencedoresDoMesAnterior, ["vencedores-mes-anterior"], { revalidate: 3600, tags: ["moedas-vencedores"] });

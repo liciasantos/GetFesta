@@ -23,10 +23,12 @@ const STATUS_LABEL: Record<string, string> = {
 
 const ENCERRADAS_VISIVEIS = 6;
 
-export default async function MinhasVagasPage({ searchParams }: { searchParams: Promise<{ publicada?: string }> }) {
+export default async function MinhasVagasPage({ searchParams }: { searchParams: Promise<{ publicada?: string; qtd?: string }> }) {
   const session = await getSession();
   if (!session || session.tipo !== "empresa") redirect("/entrar?tipo=empresa");
-  const acabouDePublicar = (await searchParams).publicada === "1";
+  const sp = await searchParams;
+  const acabouDePublicar = sp.publicada === "1";
+  const qtdPublicadas = Math.min(9, Math.max(1, Number(sp.qtd) || 1));
 
   const [vagas, profissionaisDestaque, profissionaisBusca, cidades, categoriasProfissionais] = await Promise.all([
     listMinhasVagas(session.usuarioId),
@@ -83,6 +85,11 @@ export default async function MinhasVagasPage({ searchParams }: { searchParams: 
         <p className="text-sm text-muted">Freelas pontuais (ator, animador, garçom...) para um evento específico.</p>
       </div>
 
+      {acabouDePublicar && qtdPublicadas > 1 && (
+        <p className="mt-6 rounded-xl border border-ok bg-ok-soft px-4 py-3 text-[14px] font-semibold text-ok">
+          ✓ {qtdPublicadas} vagas publicadas, uma para cada data. Os profissionais compatíveis já foram avisados.
+        </p>
+      )}
       {acabouDePublicar && <FeedbackRapido contexto="vaga_publicada" jaRespondeu={feedbackRespondido} className="mt-6" />}
 
       <nav aria-label="Resumo das vagas" className="mt-6 flex flex-wrap gap-2 text-[12.5px] font-bold">

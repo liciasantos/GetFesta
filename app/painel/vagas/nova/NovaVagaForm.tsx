@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { criarVaga, editarVaga, type VagaActionState } from "@/lib/actions/vagas";
 import { getBairrosAction, criarBairroCustomAction } from "@/lib/actions/geo";
 import { buttonClass } from "@/components/ui";
@@ -9,7 +9,7 @@ import type { Cidade, Bairro } from "@/lib/data/geo";
 import { ESTADOS, agruparCidadesPorMacrorregiao } from "@/lib/estados";
 import type { CategoriaProfissional } from "@/lib/data/profissionais";
 import type { MinhaVaga } from "@/lib/data/vagas";
-import { horaTermino } from "@/lib/vaga-horario";
+import { SUGESTOES_DESCRICAO, inicialDaVaga, type VagaInicial } from "@/lib/vaga-inicial";
 
 const BAIRRO_OUTRO = "outro";
 
@@ -18,18 +18,27 @@ export default function NovaVagaForm({
   categorias,
   mode = "criar",
   vaga,
+  inicial,
+  podeVariasDatas = false,
 }: {
   cidades: Cidade[];
   categorias: CategoriaProfissional[];
   mode?: "criar" | "editar";
   vaga?: MinhaVaga;
+  /** repetir uma vaga ou usar um modelo: tudo preenchido, menos a data */
+  inicial?: VagaInicial;
+  /** repetir em várias datas: planos Light e Completo */
+  podeVariasDatas?: boolean;
 }) {
+  const base: VagaInicial | undefined = vaga ? inicialDaVaga(vaga) : inicial;
+  const descricaoRef = useRef<HTMLTextAreaElement>(null);
+  const funcaoRef = useRef<HTMLSelectElement>(null);
   const action = mode === "editar" ? editarVaga : criarVaga;
   const [state, formAction, pending] = useActionState<VagaActionState, FormData>(action, undefined);
-  const [estado, setEstado] = useState(() => cidades.find((c) => c.id === vaga?.cidade_id)?.estado ?? "");
-  const [cidadeId, setCidadeId] = useState<number | "">(vaga?.cidade_id ?? "");
+  const [estado, setEstado] = useState(() => cidades.find((c) => c.id === base?.cidade_id)?.estado ?? "");
+  const [cidadeId, setCidadeId] = useState<number | "">(base?.cidade_id ?? "");
   const [bairros, setBairros] = useState<Bairro[]>([]);
-  const [bairroSel, setBairroSel] = useState<number | "" | typeof BAIRRO_OUTRO>(vaga?.bairro_id ?? "");
+  const [bairroSel, setBairroSel] = useState<number | "" | typeof BAIRRO_OUTRO>(base?.bairro_id ?? "");
   const [bairroCustomNome, setBairroCustomNome] = useState("");
   const [, startTransition] = useTransition();
   const cidadesDoEstado = cidades.filter((c) => c.estado === estado);
@@ -78,7 +87,7 @@ export default function NovaVagaForm({
         <input
           name="titulo"
           maxLength={80}
-          defaultValue={vaga?.titulo ?? ""}
+          defaultValue={base?.titulo ?? ""}
           placeholder="Ex: Mascote Bluey — aniversário da Maria"
           className="rounded-md border border-border px-3 py-2.5 text-sm"
         />
@@ -91,7 +100,8 @@ export default function NovaVagaForm({
         <select
           name="categoriaProfissionalId"
           required
-          defaultValue={vaga?.categoria_profissional_id ?? ""}
+          ref={funcaoRef}
+          defaultValue={base?.categoria_profissional_id ?? ""}
           className="rounded-md border border-border px-3 py-2.5 text-sm"
         >
           <option value="" disabled>
@@ -173,7 +183,7 @@ export default function NovaVagaForm({
             type="number"
             min={1}
             max={20}
-            defaultValue={vaga?.vagas_desejadas ?? 1}
+            defaultValue={base?.vagas_desejadas ?? 1}
             required
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
@@ -181,7 +191,7 @@ export default function NovaVagaForm({
         <Field label="Gênero desejado pra vaga">
           <select
             name="sexoDesejado"
-            defaultValue={vaga?.sexo_desejado ?? "indiferente"}
+            defaultValue={base?.sexo_desejado ?? "indiferente"}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           >
             <option value="indiferente">Indiferente</option>
@@ -209,7 +219,7 @@ export default function NovaVagaForm({
             name="horaInicio"
             type="time"
             required
-            defaultValue={vaga?.hora_inicio.slice(0, 5)}
+            defaultValue={base?.hora_inicio}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
         </Field>
@@ -221,7 +231,7 @@ export default function NovaVagaForm({
             name="horaTermino"
             type="time"
             required
-            defaultValue={vaga ? horaTermino(vaga.hora_inicio, Number(vaga.duracao_horas))?.hora : undefined}
+            defaultValue={base?.hora_termino || undefined}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
         </Field>
@@ -232,11 +242,13 @@ export default function NovaVagaForm({
             min={0}
             step="0.01"
             placeholder="Deixe em branco para combinar"
-            defaultValue={vaga?.valor ? Number(vaga.valor) : undefined}
+            defaultValue={base?.valor ?? undefined}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
         </Field>
       </div>
+
+      {mode === "criar" && <DatasExtras liberado={podeVariasDatas} />}
 
       <Field label="Detalhes da vaga">
         <textarea
@@ -245,18 +257,87 @@ export default function NovaVagaForm({
           required
           minLength={10}
           placeholder="Ex: Festa infantil tema safári, precisamos de um ator caracterizado de leão, interação com crianças de 3 a 8 anos."
-          defaultValue={vaga?.descricao}
+          defaultValue={base?.descricao}
+          ref={descricaoRef}
           className="rounded-md border border-border px-3 py-2.5 text-sm"
         />
+        {mode === "criar" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11.5px] text-muted">Sugestão de texto:</span>
+            {SUGESTOES_DESCRICAO.map((s) => (
+              <button
+                key={s.rotulo}
+                type="button"
+                onClick={() => {
+                  const el = descricaoRef.current;
+                  if (!el) return;
+                  if (el.value.trim() && !window.confirm("Substituir o texto atual pela sugestão?")) return;
+                  const funcao = categorias.find((c) => String(c.id) === funcaoRef.current?.value)?.nome.toLowerCase() ?? "";
+                  el.value = s.texto(funcao);
+                  el.focus();
+                }}
+                className="rounded-full bg-surface-alt px-3 py-1.5 text-[12px] font-semibold hover:bg-border"
+              >
+                {s.rotulo}
+              </button>
+            ))}
+          </div>
+        )}
       </Field>
 
-      <CamposEndereco endereco={vaga?.endereco} instrucoes={vaga?.endereco_instrucoes} />
+      <CamposEndereco endereco={base?.endereco} instrucoes={base?.endereco_instrucoes} />
 
       {state?.error && <p className="text-[12.5px] font-semibold text-accent-dark">{state.error}</p>}
       <button type="submit" disabled={pending} className={buttonClass("primary")}>
         {pending ? "Salvando..." : mode === "editar" ? "Salvar alterações" : "Publicar vaga"}
       </button>
     </form>
+  );
+}
+
+/** Repetir a mesma vaga em outros dias (ex.: toda sexta): cada data vira uma vaga separada. */
+function DatasExtras({ liberado }: { liberado: boolean }) {
+  const [datas, setDatas] = useState<string[]>([]);
+  const MAX = 8;
+  if (!liberado)
+    return (
+      <div className="rounded-lg border border-dashed border-border-strong bg-surface-alt/60 p-3">
+        <p className="text-[12.5px] font-bold">Repetir em outras datas <span className="ml-1 rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-bold uppercase text-[#8a6300]">Light e Completo</span></p>
+        <p className="mt-0.5 text-[11.5px] leading-snug text-muted">
+          Publique a mesma vaga em vários dias de uma vez e salve modelos. Disponível nos planos Light e Completo.{" "}
+          <a href="/painel" className="font-bold text-accent-dark underline">
+            Ver planos
+          </a>
+        </p>
+      </div>
+    );
+  return (
+    <div className="rounded-lg border border-dashed border-border-strong p-3">
+      <p className="text-[12.5px] font-bold">Repetir em outras datas (opcional)</p>
+      <p className="mt-0.5 text-[11.5px] leading-snug text-muted">
+        Cada data vira uma vaga separada, com os mesmos dados e o mesmo horário. Os profissionais recebem um aviso por vaga.
+      </p>
+      {datas.map((d, i) => (
+        <div key={i} className="mt-2 flex items-center gap-2">
+          <input
+            name="datasExtras"
+            type="date"
+            required
+            value={d}
+            onChange={(e) => setDatas((ds) => ds.map((x, k) => (k === i ? e.target.value : x)))}
+            className="rounded-md border border-border px-3 py-2 text-sm"
+          />
+          <button type="button" onClick={() => setDatas((ds) => ds.filter((_, k) => k !== i))} className="text-[12px] font-semibold text-muted underline">
+            Remover
+          </button>
+        </div>
+      ))}
+      {datas.length < MAX && (
+        <button type="button" onClick={() => setDatas((ds) => [...ds, ""])} className="mt-2 text-[12.5px] font-bold text-accent-dark underline">
+          + Adicionar data
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import RevealObserver from "@/components/RevealObserver";
 import { Icon } from "@/components/Icon";
@@ -12,6 +13,16 @@ import {
 } from "@/lib/data/config";
 import BgImage from "@/components/BgImage";
 import ComoFuncionaProfissionalReels from "@/components/ComoFuncionaProfissionalReels";
+
+/** Funções que as empresas de festa contratam como freela (fotos em public/profissionais). */
+const FREELAS = [
+  { funcao: "Chef de cozinha", detalhe: "Freela de buffets e cozinhas de evento", foto: "/profissionais/chef-de-cozinha.webp", alt: "Chef de cozinha sorrindo, finalizando pratos em um buffet de festa" },
+  { funcao: "Garçom e garçonete", detalhe: "Freela de festas, casamentos e eventos", foto: "/profissionais/garcom.webp", alt: "Garçom sorrindo servindo canapés e bebidas em uma festa" },
+  { funcao: "Copeira", detalhe: "Freela de buffets e salões de festa", foto: "/profissionais/copeira.webp", alt: "Copeira organizando taças e doces na mesa de uma festa" },
+  { funcao: "Animador e recreador", detalhe: "Freela de festas infantis", foto: "/profissionais/animadora.webp", alt: "Animadora de festa infantil brincando com um grupo de crianças" },
+  { funcao: "Monitor de infláveis", detalhe: "Freela de brinquedos e festas", foto: "/profissionais/monitor-de-inflaveis.webp", alt: "Monitor ajudando crianças em um pula-pula inflável" },
+  { funcao: "Pintura facial", detalhe: "Freela de festas infantis", foto: "/profissionais/pintura-facial.webp", alt: "Profissional de pintura facial pintando o rosto de uma criança" },
+];
 
 export default async function ProfissionaisPage() {
   const [session, config] = await Promise.all([getSession(), getConfiguracoesSite()]);
@@ -53,6 +64,33 @@ export default async function ProfissionaisPage() {
             Garanta 1 ano de plano Light grátis! Os 20 primeiros profissionais a criarem um perfil liberam recursos
             premium sem custo, incluindo 6 fotos no catálogo e envio de portfólio em PDF.
           </p>
+        </div>
+      </section>
+
+      {/* QUEM TRABALHA PELA GETFESTA - funções que as empresas contratam como freela */}
+      <section className="reveal border-b border-border px-6 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <span className="section-kicker">Quem faz a festa acontecer</span>
+          <h2 className="mt-3 text-2xl font-extrabold sm:text-[26px]">Freelas que buffets e empresas de festa contratam</h2>
+          <p className="mt-1.5 max-w-2xl text-[13.5px] text-muted">
+            Chef, garçom, copeira, animador, monitor de infláveis, pintura facial e muito mais. A empresa publica a vaga, você se candidata e fecha o job, por dia, sem vínculo fixo.
+          </p>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            {FREELAS.map((f) => (
+              <li key={f.funcao} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface-alt">
+                <Image src={f.foto} alt={f.alt} fill sizes="(min-width: 1024px) 384px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-12 text-white">
+                  <p className="font-display text-[16px] font-extrabold leading-tight sm:text-[18px]">{f.funcao}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-white/85">{f.detalhe}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 text-center">
+            <Link href="/cadastro/profissional" className={buttonClass("primary")}>
+              Quero pegar freelas
+            </Link>
+          </div>
         </div>
       </section>
 

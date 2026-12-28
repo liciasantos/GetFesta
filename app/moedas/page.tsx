@@ -21,9 +21,8 @@ import {
   NIVEIS,
   NOME_GUILDA,
   PREMIOS_TRIMESTRE,
-  PREMIO_MES,
+  premioDoMes,
   TIPOS_LANCAMENTO,
-  chaveMes,
   linkIndicacao,
   periodoMes,
   periodoTrimestre,
@@ -89,7 +88,7 @@ export default async function MoedasPage() {
     precisaConfirmarEmail(session.usuarioId),
   ]);
   const link = linkIndicacao(getAppUrl(), codigo);
-  const premioDoMes = PREMIO_MES.mes === chaveMes();
+  const premio = premioDoMes();
   const nivel = nivelPorMoedas(resumo.totalGeral);
   const faltaMinimo = Math.max(0, LIMITES.minimoMes - resumo.totalMes);
 
@@ -214,7 +213,7 @@ export default async function MoedasPage() {
       <section id="ranking" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2">
         <div className="min-w-0 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[16px] font-extrabold">Quadro de honra · temporada</h2>
-          <p className="text-[12.5px] text-muted">{premioDoMes ? `Prêmio: ${PREMIO_MES.titulo}.` : "Os primeiros do mês."}</p>
+          <p className="text-[12.5px] text-muted">{premio ? `Prêmio: ${premio.colocacoes.join(" · ")}.` : "Os primeiros do mês."}</p>
           <div className="mt-3"><ContagemRegressiva fim={resumo.mes.fim} /></div>
           <div className="mt-3"><Podio top3={rankMes.slice(0, 3)} meuId={session.usuarioId} /></div>
           <Lista

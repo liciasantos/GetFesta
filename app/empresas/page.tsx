@@ -10,7 +10,7 @@ import {
   CONFIG_EMPRESAS_HERO_TITULO,
   CONFIG_EMPRESAS_HERO_SUBTITULO,
 } from "@/lib/data/config";
-import { PLANOS_BENEFICIOS, beneficioContratosDoPlano, ehNovidade, formatPrecoPlano } from "@/lib/planos-beneficios";
+import { PLANOS_BENEFICIOS, ROTULO_PROMOCAO, SELO_PLANO_DESTAQUE, beneficiosDeRecursos, ehNovidade, formatPrecoPlano, precoCheioDoPlano } from "@/lib/planos-beneficios";
 import { getPermutaConfig } from "@/lib/data/permuta";
 import { beneficioPermutaDoPlano } from "@/lib/permuta/regras";
 import { buttonClass, Badge } from "@/components/ui";
@@ -190,18 +190,26 @@ export default async function EmpresasPage() {
                 >
                   {p.destaque && (
                     <span className="absolute -top-3 left-6">
-                      <Badge tone="ad">Mais popular</Badge>
+                      <Badge tone="ad">{SELO_PLANO_DESTAQUE}</Badge>
                     </span>
                   )}
                   <h3 className="text-[15px] font-bold">{p.nome}</h3>
                   <div className="mt-2 flex items-baseline gap-1">
+                    {planoDb && precoCheioDoPlano(p.nome, Number(planoDb.valor_mensal)) && (
+                      <span className="mr-1 text-[15px] font-semibold text-muted line-through" aria-label="Preço de lista">
+                        {formatPrecoPlano(precoCheioDoPlano(p.nome, Number(planoDb.valor_mensal))!)}
+                      </span>
+                      )}
                     <span className="font-display text-3xl font-extrabold">
                       {formatPrecoPlano(planoDb ? Number(planoDb.valor_mensal) : 0)}
                     </span>
                     {!gratis && <span className="text-[12px] text-muted">/mês</span>}
                   </div>
+                  {planoDb && precoCheioDoPlano(p.nome, Number(planoDb.valor_mensal)) && (
+                    <p className="mt-1"><span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10.5px] font-bold uppercase text-[#8a6300]">{ROTULO_PROMOCAO}</span></p>
+                  )}
                   <ul className="mt-5 flex flex-col gap-2.5 text-[12.5px] leading-relaxed">
-                    {[...p.beneficios, beneficioPermutaDoPlano(p.nome, permuta), beneficioContratosDoPlano(p.nome)].filter((b): b is string => !!b).map((b) => (
+                    {[...p.beneficios, beneficioPermutaDoPlano(p.nome, permuta), ...beneficiosDeRecursos(p.nome)].filter((b): b is string => !!b).map((b) => (
                       <li key={b} className="flex items-start gap-2">
                         <span className="mt-0.5 text-ok">✓</span>
                         <span>

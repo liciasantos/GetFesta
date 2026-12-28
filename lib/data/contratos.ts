@@ -203,3 +203,8 @@ export async function getPermissaoImportarContrato(empresaId: string): Promise<{
   );
   return { permitido: !!a, plano: a?.nome ?? "Grátis" };
 }
+
+/** Recursos de conveniência (modelos e repetir vaga em várias datas, importar contrato) são dos planos Light e Completo. */
+export async function empresaTemPlanoPago(empresaId: string): Promise<boolean> {
+  return (await getPermissaoImportarContrato(empresaId)).permitido;
+}

@@ -62,13 +62,33 @@ export const TIPOS_LANCAMENTO: Record<string, string> = {
   estorno: "Estorno",
 };
 
-/** Prêmio do mês: troque aqui a cada mês. */
-export const PREMIO_MES = {
-  titulo: "1 ingresso para Vingadores: Doomsday",
-  detalhe: "Cinesystem · vale para o 1º colocado do ranking de moedas do mês",
+/** Prêmio de cada mês (ranking de moedas): acrescente uma linha por mês. O de janeiro/2027 já está pronto. */
+export type PremioMes = {
   /** AAAA-MM do mês em que este prêmio vale */
-  mes: "2026-12",
+  mes: string;
+  /** frase curta, usada no destaque da área logada */
+  titulo: string;
+  /** um item por colocação premiada, do 1º em diante */
+  colocacoes: string[];
 };
+
+export const PREMIOS_POR_MES: PremioMes[] = [
+  {
+    mes: "2026-12",
+    titulo: "1 ingresso para Vingadores: Doomsday",
+    colocacoes: ["1º lugar: 1 ingresso para Vingadores: Doomsday (Cinesystem)"],
+  },
+  {
+    mes: "2027-01",
+    titulo: "Pódio ganha plano Light: 3, 2 e 1 mês",
+    colocacoes: ["1º lugar: 3 meses do plano Light", "2º lugar: 2 meses do plano Light", "3º lugar: 1 mês do plano Light"],
+  },
+];
+
+/** Prêmio que vale no mês (ou null se ainda não foi cadastrado). */
+export function premioDoMes(chave: string = chaveMes()): PremioMes | null {
+  return PREMIOS_POR_MES.find((p) => p.mes === chave) ?? null;
+}
 
 export const PREMIOS_TRIMESTRE = {
   light: "2 meses do plano Light",
@@ -107,6 +127,28 @@ function diasAte(agora: Date, fimIso: string) {
   const hoje = Date.UTC(h.ano, h.mes, h.dia);
   const [a, m, d] = fimIso.split("-").map(Number);
   return Math.max(0, Math.round((Date.UTC(a, m - 1, d) - hoje) / 86400000));
+}
+
+/** Período de um mês qualquer (chave AAAA-MM), por exemplo para fechar o ranking de um mês que já acabou. */
+export function periodoDaChave(chave: string): Periodo {
+  const [a, m] = chave.split("-").map(Number);
+  return { inicio: iso(a, m - 1), fim: iso(a, m), rotulo: `${MESES[m - 1]} de ${a}`, diasRestantes: 0 };
+}
+
+/** Chave AAAA-MM do mês anterior (fuso de Brasília). */
+export function chaveMesAnterior(agora = new Date()): string {
+  const { ano, mes } = hojeBrasilia(agora);
+  return iso(ano, mes - 1).slice(0, 7);
+}
+
+/** O resultado de um mês só fica certo depois da carência das moedas de indicação (a última pode liberar
+ * até 3 dias depois do fim do mês): anunciamos o vencedor a partir do dia 4 do mês seguinte (fim do mês + 3 dias). */
+export function resultadoDoMesFechado(chave: string, agora = new Date()): boolean {
+  const fim = periodoDaChave(chave).fim;
+  const h = hojeBrasilia(agora);
+  const [a, m, d] = fim.split("-").map(Number);
+  const diasDesdeOFim = Math.round((Date.UTC(h.ano, h.mes, h.dia) - Date.UTC(a, m - 1, d)) / 86400000);
+  return diasDesdeOFim >= LIMITES.carenciaIndicacaoDias;
 }
 
 export function periodoMes(agora = new Date()): Periodo {

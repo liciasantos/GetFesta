@@ -7,7 +7,7 @@ import {
   sincronizarIndicacoes,
   sinaisParaRevisao,
 } from "@/lib/data/moedas";
-import { LIMITES, PREMIOS_TRIMESTRE, PREMIO_MES, periodoMes, periodoTrimestre } from "@/lib/moedas";
+import { LIMITES, PREMIOS_TRIMESTRE, PREMIOS_POR_MES, periodoMes, periodoTrimestre } from "@/lib/moedas";
 import {
   ajustarMoedas,
   alternarBloqueioMoedas,
@@ -91,8 +91,8 @@ export default async function AdminMoedasPage() {
       <Link href="/admin" className="text-[13px] font-bold text-accent-dark">← Painel administrativo</Link>
       <h1 className="mt-2 text-[24px] font-extrabold">Moedas GetFesta</h1>
       <p className="text-[13.5px] text-muted">
-        Prêmio do mês ({PREMIO_MES.mes}): {PREMIO_MES.titulo}. Trimestre: {PREMIOS_TRIMESTRE.quantosLight} com {PREMIOS_TRIMESTRE.light}, os{" "}
-        {PREMIOS_TRIMESTRE.quantosBrinde} primeiros também com {PREMIOS_TRIMESTRE.brindes}. Troque o prêmio do mês em lib/moedas.ts.
+        Prêmios por mês: {PREMIOS_POR_MES.map((p) => `${p.mes} (${p.colocacoes.join("; ")})`).join(" | ")}. Trimestre: {PREMIOS_TRIMESTRE.quantosLight} com {PREMIOS_TRIMESTRE.light}, os{" "}
+        {PREMIOS_TRIMESTRE.quantosBrinde} primeiros também com {PREMIOS_TRIMESTRE.brindes}. Cadastre o prêmio de cada mês em lib/moedas.ts (PREMIOS_POR_MES).
       </p>
 
       <section className="mt-6 rounded-xl border border-border bg-surface p-5">

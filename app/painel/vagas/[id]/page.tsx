@@ -4,6 +4,8 @@ import { nomeDaVaga } from "@/lib/vaga";
 import { Icon } from "@/components/Icon";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { empresaTemPlanoPago } from "@/lib/data/contratos";
+import SalvarModeloVagaButton from "@/components/SalvarModeloVagaButton";
 import ResumoAvaliacaoCandidato from "@/components/profissional/ResumoAvaliacaoCandidato";
 import { getAvaliacaoDaVaga, getVagaDaEmpresa, listCandidatosDaVaga } from "@/lib/data/vagas";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
@@ -36,6 +38,7 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
   if (!vaga) notFound();
 
   const candidatos = await listCandidatosDaVaga(id, session.usuarioId);
+  const planoPago = await empresaTemPlanoPago(session.usuarioId);
   const selecionados = candidatos.filter((c) => c.status === "selecionado");
   const avaliacoes = await Promise.all(
     selecionados.map((c) => getAvaliacaoDaVaga(id, session.usuarioId, c.profissional_id))
@@ -50,6 +53,19 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
         {vaga.status === "aberta" && (
           <Link href={`/painel/vagas/${vaga.id}/editar`} className="text-[12.5px] font-bold text-accent-dark underline">
             Editar vaga
+          </Link>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-dashed border-border-strong px-4 py-3">
+        <Link href={`/painel/vagas/nova?repetir=${vaga.id}`} className="text-[13px] font-extrabold text-accent-dark underline">
+          ↻ Repetir esta vaga
+        </Link>
+        {planoPago ? (
+          <SalvarModeloVagaButton vagaId={vaga.id} />
+        ) : (
+          <Link href="/painel" className="text-[12.5px] font-semibold text-muted underline">
+            Salvar como modelo (planos Light e Completo)
           </Link>
         )}
       </div>
