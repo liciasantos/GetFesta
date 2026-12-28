@@ -1,4 +1,5 @@
 import type { Bloco, Tema } from "@/lib/blog";
+import FornecedoresBloco from "@/components/blog/FornecedoresBloco";
 
 function CartaoTema({ tema, n }: { tema: Tema; n?: number }) {
   return (
@@ -78,6 +79,8 @@ export default function BlocoArtigo({ b }: { b: Bloco }) {
           ))}
         </ul>
       );
+    case "fornecedores":
+      return <FornecedoresBloco titulo={b.titulo} categoriaSlug={b.categoriaSlug} limite={b.limite} />;
     case "faq":
       return (
         <section aria-labelledby="faq-titulo" className="mt-4">

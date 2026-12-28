@@ -22,6 +22,8 @@ export type Bloco =
   | { tipo: "passos"; itens: { titulo: string; texto: string }[] }
   /** cartões de tema: emoji, paleta de cores, idade e dica */
   | { tipo: "temas"; numerado?: boolean; itens: Tema[] }
+  /** fornecedores reais do site (empresas de uma categoria), com link para o perfil de cada uma */
+  | { tipo: "fornecedores"; titulo: string; categoriaSlug: string; limite?: number }
   /** perguntas frequentes (também vira FAQPage para o Google) */
   | { tipo: "faq"; itens: { p: string; r: string }[] };
 
@@ -46,6 +48,111 @@ export type Artigo = {
 };
 
 export const ARTIGOS: Artigo[] = [
+  {
+    slug: "reveillon-em-casa-dicas-de-decoracao-comidas-e-fornecedores",
+    imagem: "/blog/reveillon-em-casa-dicas-de-decoracao-comidas-e-fornecedores.webp",
+    titulo: "Réveillon em casa: dicas de decoração, comidas e fornecedores para um bom Ano Novo",
+    resumo:
+      "Planeje a virada do ano com decoração em dourado e branco, uma ceia com as comidas da sorte e a ajuda de buffets e decoradores. Veja as dicas e quem pode ajudar.",
+    emResumo: [
+      "Dourado, prata e branco decoram a virada sem gastar muito.",
+      "Lentilha, uva, romã e frutas são as comidas da sorte mais tradicionais.",
+      "Buffet e decoração por perto: veja os fornecedores do site e peça orçamento.",
+    ],
+    categoria: "Ano Novo",
+    data: "2026-12-28",
+    minutosLeitura: 5,
+    capa: { emoji: "🥂", de: "#1f2933", para: "#ffb800" },
+    blocos: [
+      {
+        tipo: "p",
+        texto:
+          "A virada do ano é a noite em que todo mundo quer estar bem, com a casa bonita, a mesa farta e as pessoas queridas por perto. A boa notícia é que dá para fazer um réveillon especial sem complicação, com planejamento, algumas tradições e a ajuda de quem já faz isso todo dia.",
+      },
+      { tipo: "h2", texto: "Decoração: dourado, prata e branco" },
+      {
+        tipo: "p",
+        texto:
+          "As cores clássicas da virada funcionam em qualquer espaço e combinam com as tradições: o branco lembra paz, o dourado e o prata lembram brilho e prosperidade.",
+      },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Escolha uma paleta", texto: "Branco com dourado, ou prata com azul-marinho. Menos cores deixam o visual mais elegante e mais barato." },
+          { titulo: "Invista na mesa", texto: "Toalha clara, pratos e taças alinhados, velas baixas e um centro de mesa com folhagem e detalhes dourados." },
+          { titulo: "Luz faz toda a diferença", texto: "Cortinas de luz, velas e lâmpadas amarelas dão o clima de festa. Evite luz branca forte." },
+          { titulo: "Balões e painel da contagem", texto: "Balões metalizados e um painel com a contagem regressiva ajudam nas fotos e deixam a virada com cara de festa." },
+          { titulo: "Um canto para brindar", texto: "Separe um espaço com taças, bebidas geladas e confetes para o brinde da meia-noite." },
+        ],
+      },
+      {
+        tipo: "fornecedores",
+        titulo: "Quem pode decorar o seu réveillon",
+        categoriaSlug: "decoracao",
+      },
+      { tipo: "h2", texto: "Comidas da sorte e ceia" },
+      {
+        tipo: "p",
+        texto:
+          "Cada família tem as suas tradições, e algumas comidas aparecem em quase toda ceia de Ano Novo no Brasil. Vale servir algumas delas, mesmo que de forma simples:",
+      },
+      {
+        tipo: "lista",
+        itens: [
+          "🫘 Lentilha: tradição de prosperidade. Pode ir no arroz, na salada ou como entrada.",
+          "🍇 Uvas: muita gente come uma por badalada, ou 12 uvas na virada, fazendo um desejo para cada mês.",
+          "🍎 Romã: as sementes são um símbolo de fartura. Ótimas em saladas e sobremesas.",
+          "🍍 Frutas variadas: abacaxi, manga, pêssego e frutas secas deixam a mesa bonita e colorida.",
+          "🐟 Peixe e porco: pelo costume popular, simbolizam seguir em frente. Quem segue a tradição costuma evitar aves, que \"ciscam para trás\".",
+          "🍰 Sobremesas e bolo: doces individuais e um bolo simples fecham bem a noite.",
+        ],
+      },
+      {
+        tipo: "dica",
+        titulo: "Não esqueça das crianças e de quem não bebe",
+        texto:
+          "Tenha sucos, refrigerantes e uma bebida sem álcool para o brinde. E pense em uma opção sem glúten ou vegetariana para os convidados que precisam.",
+      },
+      {
+        tipo: "fornecedores",
+        titulo: "Buffets para a sua ceia de Ano Novo",
+        categoriaSlug: "buffet",
+      },
+      { tipo: "h2", texto: "Ainda dá tempo? Passo a passo para esta semana" },
+      {
+        tipo: "passos",
+        itens: [
+          { titulo: "Conte os convidados hoje", texto: "O número de pessoas define a comida, as bebidas e o espaço. Confirme com todo mundo." },
+          { titulo: "Peça orçamento já", texto: "As datas de fim de ano esgotam rápido. Quanto antes você falar com buffets e decoradores, mais opções terá." },
+          { titulo: "Combine o que cada um leva", texto: "Dividir a ceia deixa a conta mais leve: um prato por família e a sobremesa por conta de quem for à festa." },
+          { titulo: "Monte a decoração um dia antes", texto: "Mesa, luz e balões prontos antes do dia 31. Na hora H, é só aproveitar." },
+          { titulo: "Combine a contagem regressiva", texto: "Playlist, taças cheias e todo mundo junto, de 10 a 0, para a foto e o brinde." },
+        ],
+      },
+      {
+        tipo: "faq",
+        itens: [
+          {
+            p: "Que cores usar na decoração de Ano Novo?",
+            r: "As mais tradicionais são branco, dourado e prata. Branco lembra paz, e dourado e prata lembram brilho e prosperidade. Você pode somar um tom de azul-marinho ou verde-escuro para dar contraste.",
+          },
+          {
+            p: "Como organizar uma ceia de réveillon sem gastar muito?",
+            r: "Defina o número de convidados, escolha poucos pratos bem feitos, divida o cardápio entre os convidados e use frutas da estação na decoração e na mesa. Peça mais de um orçamento se for contratar buffet.",
+          },
+          {
+            p: "Vale contratar buffet para o réveillon?",
+            r: "Vale quando você quer receber sem ficar na cozinha. O buffet entrega a ceia pronta ou serve no local, e você compara preços pedindo orçamentos grátis aqui no GetFesta.",
+          },
+        ],
+      },
+    ],
+    cta: {
+      texto: "Conte o que você precisa para a sua virada e receba orçamentos de buffets e decoradores da sua região, sem custo.",
+      botao: "Pedir orçamentos grátis",
+      href: "/publicar-pedido",
+    },
+  },
   {
     slug: "arvore-de-natal-e-ceia-contrate-empresas-especializadas",
     imagem: "/blog/arvore-de-natal-e-ceia-contrate-empresas-especializadas.webp",
