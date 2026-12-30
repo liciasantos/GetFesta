@@ -38,6 +38,27 @@ const ITENS: Array<{ href: string; label: string; icon: string; novo?: boolean; 
     icon: `<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2V4Z"/><path d="M9 9h6M9 13h4"/>`,
   },
   {
+    href: "/painel/catalogo",
+    label: "Catálogo de serviços",
+    novo: true,
+    match: (p) => p.startsWith("/painel/catalogo"),
+    icon: `<path d="M5 5h14v4H5zM5 11h14v4H5zM5 17h9v2H5z"/>`,
+  },
+  {
+    href: "/painel/recebimentos",
+    label: "Recebimentos",
+    novo: true,
+    match: (p) => p.startsWith("/painel/recebimentos"),
+    icon: `<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>`,
+  },
+  {
+    href: "/painel/freelas",
+    label: "Meus freelas",
+    novo: true,
+    match: (p) => p.startsWith("/painel/freelas"),
+    icon: `<path d="m12 3.5 2.5 5.5 6 .7-4.4 4 1.2 5.8L12 16.6l-5.3 2.9 1.2-5.8-4.4-4 6-.7Z"/>`,
+  },
+  {
     href: "/painel/permutas",
     label: "Permutas",
     match: (p) => p.startsWith("/painel/permutas"),

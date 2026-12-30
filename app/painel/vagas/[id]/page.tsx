@@ -6,6 +6,9 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { empresaTemPlanoPago } from "@/lib/data/contratos";
 import SalvarModeloVagaButton from "@/components/SalvarModeloVagaButton";
+import FreelaFavoritoButton from "@/components/FreelaFavoritoButton";
+import ConvidarFreelaButton from "@/components/ConvidarFreelaButton";
+import { idsDosFreelas, listFreelasParaVaga } from "@/lib/data/freelas";
 import ResumoAvaliacaoCandidato from "@/components/profissional/ResumoAvaliacaoCandidato";
 import { getAvaliacaoDaVaga, getVagaDaEmpresa, listCandidatosDaVaga } from "@/lib/data/vagas";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
@@ -39,6 +42,10 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
 
   const candidatos = await listCandidatosDaVaga(id, session.usuarioId);
   const planoPago = await empresaTemPlanoPago(session.usuarioId);
+  const [favoritos, freelasParaConvidar] = await Promise.all([
+    idsDosFreelas(session.usuarioId),
+    vaga.status === "aberta" && !vaga.realizada ? listFreelasParaVaga(vaga, session.usuarioId) : Promise.resolve([]),
+  ]);
   const selecionados = candidatos.filter((c) => c.status === "selecionado");
   const avaliacoes = await Promise.all(
     selecionados.map((c) => getAvaliacaoDaVaga(id, session.usuarioId, c.profissional_id))
@@ -139,6 +146,41 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
         </p>
       )}
 
+      {vaga.status === "aberta" && !vaga.realizada && (
+        <section className="mt-6 rounded-xl border border-border bg-surface p-4" aria-labelledby="convidar-freelas">
+          <h2 id="convidar-freelas" className="text-[13px] font-extrabold">
+            💌 Convidar um dos meus freelas
+          </h2>
+          {freelasParaConvidar.length === 0 ? (
+            <p className="mt-1 text-[12.5px] text-muted">
+              Você ainda não tem freelas salvos para esta função. Salve quem trabalhar bem com você (botão ☆ ao lado de cada candidato) e, na próxima vaga, convide direto.{" "}
+              <Link href="/painel/freelas" className="font-bold text-accent-dark underline">
+                Ver meus freelas
+              </Link>
+            </p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {freelasParaConvidar.map((f) => (
+                <li key={f.profissional_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-alt px-3 py-2">
+                  <div className="min-w-0">
+                    <Link href={`/profissional/${f.slug}`} className="text-[13.5px] font-bold hover:underline">
+                      {f.nome}
+                    </Link>
+                    <p className="text-[11.5px] text-muted">
+                      {f.nota_media ? `⭐ ${f.nota_media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} (${f.total_avaliacoes})` : "Sem avaliações"}
+                      {f.trabalhos_juntos > 0 && ` · ${f.trabalhos_juntos}x com você`}
+                      {f.ocupado && <span className="font-semibold text-note-text"> · já tem compromisso nesta data</span>}
+                      {f.candidatou && <span className="font-semibold text-ok"> · já se candidatou</span>}
+                    </p>
+                  </div>
+                  {!f.candidatou && <ConvidarFreelaButton vagaId={vaga.id} profissionalId={f.profissional_id} convidado={f.convidado} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <h2 className="mb-2 mt-6 text-xs font-bold uppercase tracking-wide text-muted-2">
         Candidatos ({candidatos.length})
       </h2>
@@ -165,7 +207,8 @@ export default async function VagaCandidatosPage({ params }: { params: Promise<{
                 <ResumoAvaliacaoCandidato nota={c.nota_media} total={c.total_avaliacoes} motivos={c.motivos} />
               </div>
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <FreelaFavoritoButton profissionalId={c.profissional_id} inicial={favoritos.has(c.profissional_id)} compacto />
               {c.telefone && (
                 <a
                   href={buildWhatsAppLink(c.telefone, `Olá ${c.nome}! Vi seu interesse na vaga que publiquei na GetFesta.`)}

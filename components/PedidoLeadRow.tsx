@@ -2,6 +2,10 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import InteresseButton from "@/components/InteresseButton";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { budgetRangeLabel } from "@/lib/format";
+import Link from "next/link";
+import BotaoEnviar from "@/components/BotaoEnviar";
+import { criarPropostaDoPedido } from "@/lib/actions/propostas";
+import { buttonClass } from "@/components/ui";
 import type { PedidoLead } from "@/lib/data/pedidos";
 
 /** Uma linha de "pedido compatível" pra empresa - usada tanto no resumo da
@@ -24,7 +28,19 @@ export default function PedidoLeadRow({ lead, empresaId }: { lead: PedidoLead; e
           </span>
         </div>
       </div>
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {lead.proposta_id ? (
+          <Link href={`/painel/propostas/${lead.proposta_id}`} className={buttonClass("secondary", "sm")}>
+            📄 Abrir minha proposta
+          </Link>
+        ) : (
+          <form action={criarPropostaDoPedido}>
+            <input type="hidden" name="pedidoId" value={lead.id} />
+            <BotaoEnviar carregando="Criando proposta..." className={buttonClass("secondary", "sm")}>
+              📄 Responder com proposta
+            </BotaoEnviar>
+          </form>
+        )}
         {lead.interesse_status === "contato_liberado" ? (
           <WhatsAppButton empresaId={empresaId} href={buildWhatsAppLink(lead.telefone_temp, `Olá ${lead.nome_temp}! Vi seu pedido na GetFesta.`)} label="Chamar no WhatsApp" />
         ) : (

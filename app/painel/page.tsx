@@ -20,6 +20,7 @@ import { getPosicaoEmpresa } from "@/lib/data/ranking";
 import PremioMoedasCard from "@/components/moedas/PremioMoedasCard";
 import ContratosDestaque from "@/components/painel/ContratosDestaque";
 import PropostasDestaque from "@/components/painel/PropostasDestaque";
+import AtalhosEmpresa from "@/components/painel/AtalhosEmpresa";
 import AlertaSemFoto from "@/components/AlertaSemFoto";
 import { listPedidosCompativeis } from "@/lib/data/pedidos";
 import { getConfiguracoesSite, CONFIG_CONTATO_WHATSAPP } from "@/lib/data/config";
@@ -197,7 +198,8 @@ export default async function PainelPage() {
 
         {/* novidade: contratos, antes da permuta (no desktop fica na coluna direita) */}
         <ContratosDestaque className="mb-3 lg:hidden" />
-        <PropostasDestaque className="mb-5 lg:hidden" />
+        <PropostasDestaque className="mb-3 lg:hidden" />
+        <AtalhosEmpresa className="mb-5 lg:hidden" />
 
         {/* card da permuta no mobile/tablet - no desktop ele fica na coluna direita */}
         <div className="mb-5 lg:hidden">

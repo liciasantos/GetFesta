@@ -44,6 +44,8 @@ export default function PropostaEditor({
   empresa,
   hojeIso,
   link,
+  catalogo,
+  catalogoLiberado,
 }: {
   id: string;
   categoria: CategoriaContrato;
@@ -55,6 +57,8 @@ export default function PropostaEditor({
   empresa: DadosEmpresaContrato;
   hojeIso: string;
   link: LinkProposta;
+  catalogo: { id: string; nome: string; preco: number | null }[];
+  catalogoLiberado: boolean;
 }) {
   const [titulo, setTitulo] = useState(tituloInicial);
   const [dados, setDados] = useState(dadosIniciais);
@@ -79,6 +83,12 @@ export default function PropostaEditor({
   };
   const adicionarItem = () => {
     setItens((is) => [...is, { id: novoIdClausula(), descricao: "", quantidade: "1", valorUnit: "" }]);
+    setSujo(true);
+  };
+  const adicionarDoCatalogo = (cid: string) => {
+    const c = catalogo.find((x) => x.id === cid);
+    if (!c) return;
+    setItens((is) => [...is, { id: novoIdClausula(), descricao: c.nome, quantidade: "1", valorUnit: c.preco === null ? "" : c.preco.toFixed(2).replace(".", ",") }]);
     setSujo(true);
   };
   const removerItem = (iid: string) => {
@@ -401,6 +411,43 @@ export default function PropostaEditor({
                 + Adicionar item
               </button>
             </div>
+            {catalogoLiberado ? (
+              catalogo.length > 0 ? (
+                <label className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-alt px-3 py-2 text-[12.5px]">
+                  <span className="font-bold">📒 Adicionar do meu catálogo:</span>
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) adicionarDoCatalogo(e.target.value);
+                    }}
+                    className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-[13px]"
+                  >
+                    <option value="">Escolha um serviço...</option>
+                    {catalogo.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome}
+                        {c.preco !== null ? ` · ${moeda(c.preco)}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="rounded-lg bg-surface-alt px-3 py-2 text-[12.5px] text-muted">
+                  📒 Seu catálogo está vazio.{" "}
+                  <Link href="/painel/catalogo" className="font-bold text-accent-dark underline">
+                    Cadastre seus serviços e preços
+                  </Link>{" "}
+                  para montar propostas mais rápido.
+                </p>
+              )
+            ) : (
+              <p className="rounded-lg bg-surface-alt px-3 py-2 text-[12.5px] text-muted">
+                📒 <b className="text-text">Catálogo de serviços</b> (planos Light e Completo): cadastre seus preços uma vez e adicione na proposta com um toque.{" "}
+                <Link href="/painel/catalogo" className="font-bold text-accent-dark underline">
+                  Saiba mais
+                </Link>
+              </p>
+            )}
             {itens.length === 0 && <p className="text-[12.5px] text-muted">Adicione os serviços e produtos da proposta.</p>}
             {itens.map((i, k) => {
               const sub = totais.linhas.find((l) => l.id === i.id)?.subtotal;

@@ -77,6 +77,8 @@ export type PedidoLead = PedidoFeedItem & {
   telefone_temp: string;
   nome_temp: string;
   interesse_status: "interesse_manifestado" | "contato_liberado" | "recusado" | null;
+  /** proposta que esta empresa já criou a partir do pedido */
+  proposta_id: string | null;
 };
 
 export async function listPedidosCompativeis(empresaId: string): Promise<PedidoLead[]> {
@@ -88,7 +90,8 @@ export async function listPedidosCompativeis(empresaId: string): Promise<PedidoL
          (SELECT array_agg(c.nome ORDER BY c.nome) FROM pedido_categorias pc JOIN categorias c ON c.id = pc.categoria_id WHERE pc.pedido_id = p.id),
          ARRAY[]::text[]
        ) AS categorias,
-       pi.status AS interesse_status
+       pi.status AS interesse_status,
+       (SELECT pr.id FROM propostas pr WHERE pr.pedido_id = p.id AND pr.empresa_id = $1 LIMIT 1) AS proposta_id
      FROM pedidos p
      JOIN cidades ci ON ci.id = p.cidade_id
      LEFT JOIN bairros b ON b.id = p.bairro_id
@@ -151,4 +154,37 @@ export async function listMeusPedidos(clienteUsuarioId: string): Promise<MeuPedi
     result.push({ ...pedido, empresasInteressadas: interessadas });
   }
   return result;
+}
+
+export type PedidoParaProposta = {
+  id: string;
+  tipo_evento: string;
+  data_evento: string; // AAAA-MM-DD
+  cidade_nome: string;
+  bairro_nome: string | null;
+  descricao: string;
+  orcamento_min: string | null;
+  orcamento_max: string | null;
+  nome_temp: string;
+  telefone_temp: string;
+  interesse_status: "interesse_manifestado" | "contato_liberado" | "recusado" | null;
+  proposta_id: string | null;
+};
+
+/** Pedido aberto que combina com a empresa (mesmas regras de listPedidosCompativeis) para virar proposta. */
+export async function getPedidoParaProposta(pedidoId: string, empresaId: string): Promise<PedidoParaProposta | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(pedidoId)) return null;
+  return queryOne<PedidoParaProposta>(
+    `SELECT p.id, p.tipo_evento, to_char(p.data_evento, 'YYYY-MM-DD') AS data_evento, ci.nome AS cidade_nome, b.nome AS bairro_nome,
+            p.descricao, p.orcamento_min, p.orcamento_max, p.nome_temp, p.telefone_temp, pi.status AS interesse_status,
+            (SELECT pr.id FROM propostas pr WHERE pr.pedido_id = p.id AND pr.empresa_id = $2 LIMIT 1) AS proposta_id
+       FROM pedidos p
+       JOIN cidades ci ON ci.id = p.cidade_id
+       LEFT JOIN bairros b ON b.id = p.bairro_id
+       LEFT JOIN pedido_interesses pi ON pi.pedido_id = p.id AND pi.empresa_id = $2
+      WHERE p.id = $1 AND p.status = 'aberto' AND p.oculto_admin = false
+        AND EXISTS (SELECT 1 FROM pedido_categorias pc JOIN empresa_categorias ec ON ec.categoria_id = pc.categoria_id AND ec.empresa_id = $2 WHERE pc.pedido_id = p.id)
+        AND EXISTS (SELECT 1 FROM empresa_areas_atuacao ea JOIN cidades cea ON cea.id = ea.cidade_id WHERE ea.empresa_id = $2 AND cea.estado = ci.estado)`,
+    [pedidoId, empresaId]
+  );
 }

@@ -532,3 +532,22 @@ export async function enfileirarReforcosPedidos(diasPrimeiro: number): Promise<{
   ]);
   return { pedidos: pedidos.length, mensagens };
 }
+
+/** Empresa convida um dos seus freelas favoritos para uma vaga → aviso ao profissional (WhatsApp + push). */
+export function avisarConviteVaga(vagaId: string, profissionalId: string) {
+  return seguro("convite_vaga", async () => {
+    const v = await vagaInfo(vagaId);
+    if (!v) return;
+    const texto =
+      `💌 *Convite para uma vaga*\n\n` +
+      `${v.nome_fantasia} te convidou para ${nomeDaVaga(v)}.\n${v.data} às ${v.hora} · ${v.cidade_nome}\n\n` +
+      `Veja a vaga e candidate-se:\n${urlSite()}/vaga/${v.id}`;
+    await enfileirar("vaga_nova", [{ usuarioId: profissionalId, chave: `convite:${vagaId}:${profissionalId}`, texto }]);
+    await enviarPush([profissionalId], {
+      titulo: "💌 Você foi convidado(a) para uma vaga",
+      texto: `${v.nome_fantasia} te convidou: ${nomeDaVaga(v)} · ${v.data} às ${v.hora} · ${v.cidade_nome}`,
+      url: `/vaga/${v.id}`,
+      tag: `convite:${v.id}`,
+    });
+  });
+}

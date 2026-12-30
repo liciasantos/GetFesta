@@ -6,10 +6,11 @@ import { z } from "zod";
 import { query, queryOne } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getUsoPropostas } from "@/lib/data/propostas";
-import { getUsoContratos } from "@/lib/data/contratos";
+import { getSlugsCategoriasEmpresa, getUsoContratos } from "@/lib/data/contratos";
+import { getPedidoParaProposta } from "@/lib/data/pedidos";
 import { novoTokenAssinatura } from "@/lib/assinatura";
 import { SITE_URL } from "@/lib/site-url";
-import { CATEGORIAS_CONTRATO, DADOS_VAZIOS, categoriaValida, clausulasDoModelo, lerValor, type DadosContrato } from "@/lib/contratos";
+import { CATEGORIAS_CONTRATO, DADOS_VAZIOS, categoriaValida, clausulasDoModelo, lerValor, modelosParaEmpresa, novoIdClausula, type DadosContrato } from "@/lib/contratos";
 import {
   CATEGORIAS_PROPOSTA,
   DADOS_PROPOSTA_VAZIOS,
@@ -63,6 +64,58 @@ export async function criarProposta(formData: FormData): Promise<void> {
   );
   revalidatePath("/painel/propostas");
   redirect(`/painel/propostas/${nova!.id}`);
+}
+
+/** Pedido de um cliente → proposta já com data, local e o que ele pediu. O contato do cliente só vem junto se já foi
+ * liberado para esta empresa (mesma regra do botão de WhatsApp). Uma proposta por pedido: se já existe, abre a existente. */
+export async function criarPropostaDoPedido(formData: FormData): Promise<void> {
+  const session = await sessaoEmpresa();
+  if (!session) redirect("/entrar?tipo=empresa");
+  const pedido = await getPedidoParaProposta(String(formData.get("pedidoId") ?? ""), session.usuarioId);
+  if (!pedido) redirect("/painel/pedidos");
+  if (pedido.proposta_id) redirect(`/painel/propostas/${pedido.proposta_id}`);
+
+  const uso = await getUsoPropostas(session.usuarioId);
+  if (uso.limite !== null && uso.usados >= uso.limite) redirect("/painel/propostas?limite=1");
+
+  // modelo do tipo de trabalho da empresa (o primeiro que não seja o genérico); senão, o genérico
+  const sugeridos = modelosParaEmpresa(await getSlugsCategoriasEmpresa(session.usuarioId));
+  const categoria = sugeridos.destaque.find((k) => k !== "generico") ?? "generico";
+  const modelo = modeloDaProposta(categoria);
+
+  const validade = await queryOne<{ d: string }>(
+    `SELECT to_char((now() AT TIME ZONE 'America/Sao_Paulo')::date + $1::int, 'YYYY-MM-DD') AS d`,
+    [VALIDADE_PADRAO_DIAS]
+  );
+  const liberado = pedido.interesse_status === "contato_liberado";
+  const dados = {
+    ...DADOS_PROPOSTA_VAZIOS,
+    validade: validade?.d ?? "",
+    dataEvento: pedido.data_evento,
+    localEvento: [pedido.bairro_nome, pedido.cidade_nome].filter(Boolean).join(", "),
+    ...(liberado ? { clienteNome: pedido.nome_temp, clienteWhatsapp: pedido.telefone_temp } : {}),
+  };
+  const orcamento =
+    pedido.orcamento_min || pedido.orcamento_max
+      ? ` Orçamento informado: ${[pedido.orcamento_min && `a partir de R$ ${Number(pedido.orcamento_min).toLocaleString("pt-BR")}`, pedido.orcamento_max && `até R$ ${Number(pedido.orcamento_max).toLocaleString("pt-BR")}`].filter(Boolean).join(" ")}.`
+      : "";
+  const secoes = [{ id: novoIdClausula(), titulo: "O que você pediu", texto: `${pedido.descricao.trim()}${orcamento}` }, ...modelo.secoes];
+
+  const nova = await queryOne<{ id: string }>(
+    `INSERT INTO propostas (empresa_id, titulo, categoria, dados, itens, secoes, pedido_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+    [
+      session.usuarioId,
+      `${pedido.tipo_evento.slice(0, 100)} - ${pedido.data_evento.split("-").reverse().slice(0, 2).join("/")}`,
+      categoria,
+      JSON.stringify(dados),
+      JSON.stringify(modelo.itens),
+      JSON.stringify(secoes),
+      pedido.id,
+    ]
+  );
+  revalidatePath("/painel/propostas");
+  revalidatePath("/painel/pedidos");
+  redirect(`/painel/propostas/${nova!.id}?doPedido=1`);
 }
 
 const salvarSchema = z.object({
