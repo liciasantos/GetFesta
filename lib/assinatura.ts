@@ -11,6 +11,13 @@ export type AssinaturaContrato = {
   canal?: "whatsapp" | "email" | "manual"; // como o código de confirmação chegou ao cliente
 };
 
+/** Aceite eletrônico da empresa (Contratada): gravado quando ela libera o contrato para assinatura. */
+export type AceiteEmpresaContrato = {
+  em: string; // ISO
+  ip: string | null;
+  representante: string | null;
+};
+
 export const ROTULO_CANAL: Record<string, string> = {
   whatsapp: "código enviado ao WhatsApp do contratante",
   email: "código enviado ao e-mail do contratante",

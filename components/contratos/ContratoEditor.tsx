@@ -17,6 +17,7 @@ import {
 import { buttonClass } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { toast } from "@/lib/toast";
+import Link from "next/link";
 import ContratoDocumento from "@/components/contratos/ContratoDocumento";
 
 const INPUT = "w-full rounded-md border border-border bg-surface px-3 py-2.5 text-[16px] sm:text-sm";
@@ -127,6 +128,8 @@ export default function ContratoEditor({
   };
 
   async function gravar(): Promise<boolean> {
+    // contrato assinado não muda mais: não há o que salvar (e salvar daria erro e travaria o download do PDF)
+    if (travado) return true;
     const r = await salvarContrato(id, { titulo, dados, clausulas });
     if (r?.error) {
       toast(r.error, "erro");
@@ -326,6 +329,13 @@ export default function ContratoEditor({
         <button type="button" onClick={copiarTexto} className={buttonClass("ghost", "sm")}>
           <Icon name="copy" className="h-4 w-4" /> Copiar texto
         </button>
+        <Link
+          href={`/painel/vagas/nova?contrato=${id}`}
+          title="Já preenche data, horário, endereço e descrição da festa para você achar o profissional"
+          className={buttonClass("secondary", "sm")}
+        >
+          <Icon name="userPlus" className="h-4 w-4" /> Criar vaga para este evento
+        </Link>
         {travado ? null : nomeModelo === null ? (
           <button type="button" onClick={() => setNomeModelo(titulo)} className={buttonClass("ghost", "sm")}>
             Salvar como meu modelo

@@ -23,6 +23,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     categoria: contrato.categoria,
     hoje: contrato.assinadoEm ?? new Date(),
     assinatura: contrato.assinatura && contrato.assinadoEm ? { ...contrato.assinatura, assinadoEm: contrato.assinadoEm } : null,
+    aceiteEmpresa: contrato.aceiteEmpresa,
   });
 
   return new Response(new Uint8Array(pdf), {

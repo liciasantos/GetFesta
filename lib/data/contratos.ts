@@ -1,5 +1,5 @@
 import { query, queryOne } from "@/lib/db";
-import { tokenValido, type AssinaturaContrato } from "@/lib/assinatura";
+import { tokenValido, type AceiteEmpresaContrato, type AssinaturaContrato } from "@/lib/assinatura";
 import {
   DADOS_VAZIOS,
   LIMITE_CONTRATOS_GRATIS_MES,
@@ -92,6 +92,7 @@ export type ContratoCompleto = {
   tokenAssinatura: string | null;
   assinadoEm: Date | null;
   assinatura: AssinaturaContrato | null;
+  aceiteEmpresa: AceiteEmpresaContrato | null;
 };
 
 export async function getContrato(id: string, empresaId: string): Promise<ContratoCompleto | null> {
@@ -106,12 +107,14 @@ export async function getContrato(id: string, empresaId: string): Promise<Contra
     token_assinatura: string | null;
     assinado_em: Date | null;
     assinatura: AssinaturaContrato | null;
-  }>(`SELECT id, titulo, categoria, status, dados, clausulas, token_assinatura, assinado_em, assinatura FROM contratos WHERE id = $1 AND empresa_id = $2`, [id, empresaId]);
+    aceite_empresa: AceiteEmpresaContrato | null;
+  }>(`SELECT id, titulo, categoria, status, dados, clausulas, token_assinatura, assinado_em, assinatura, aceite_empresa FROM contratos WHERE id = $1 AND empresa_id = $2`, [id, empresaId]);
   if (!r) return null;
   return {
     tokenAssinatura: r.token_assinatura,
     assinadoEm: r.assinado_em,
     assinatura: r.assinatura,
+    aceiteEmpresa: r.aceite_empresa,
     id: r.id,
     titulo: r.titulo,
     categoria: r.categoria as CategoriaContrato,

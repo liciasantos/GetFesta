@@ -12,7 +12,7 @@ import {
   type DadosContrato,
   type DadosEmpresaContrato,
 } from "@/lib/contratos";
-import { cpfMascarado, dataHoraBR, ROTULO_CANAL, type AssinaturaContrato } from "@/lib/assinatura";
+import { cpfMascarado, dataHoraBR, ROTULO_CANAL, type AceiteEmpresaContrato, type AssinaturaContrato } from "@/lib/assinatura";
 
 /** Contrato em PDF de verdade (A4), gerado no servidor: diagramação editorial
  * em duas colunas (título e partes à esquerda, cláusulas à direita), logo e
@@ -122,9 +122,11 @@ type Props = {
   hoje: Date;
   logoPng: string | null;
   assinatura?: (AssinaturaContrato & { assinadoEm: Date }) | null;
+  /** aceite eletrônico da empresa (Contratada), registrado ao liberar o contrato para assinatura */
+  aceiteEmpresa?: AceiteEmpresaContrato | null;
 };
 
-function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng, assinatura }: Props) {
+function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng, assinatura, aceiteEmpresa }: Props) {
   const valores = valoresDosCampos(dados, empresa);
   const nomeEmpresa = empresa.razaoSocial || empresa.nomeFantasia;
   const cliente = dados.clienteNome.trim() || "[Nome do cliente]";
@@ -229,7 +231,9 @@ function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng, assi
             <View style={s.assinaturas}>
               <View style={s.assinatura}>
                 <Text>{nomeEmpresa}</Text>
-                <Text style={s.assinaturaRot}>Contratada</Text>
+                <Text style={s.assinaturaRot}>
+                  Contratada{assinatura && aceiteEmpresa ? ` - aceite eletrônico em ${dataHoraBR(new Date(aceiteEmpresa.em))}` : ""}
+                </Text>
               </View>
               <View style={s.assinatura}>
                 <Text>{assinatura ? assinatura.nome : cliente}</Text>
@@ -242,11 +246,23 @@ function ContratoPdf({ empresa, dados, clausulas, categoria, hoje, logoPng, assi
           {assinatura && (
             <View style={s.folha} wrap={false}>
               <Text style={s.folhaTitulo}>Folha de assinatura eletrônica</Text>
-              <Text style={s.folhaLinha}>Signatário: {assinatura.nome}</Text>
+              <Text style={s.folhaLinha}>Contratante (signatário): {assinatura.nome}</Text>
               <Text style={s.folhaLinha}>CPF: {cpfMascarado(assinatura.cpf)}</Text>
               <Text style={s.folhaLinha}>Data e hora (Brasília): {dataHoraBR(assinatura.assinadoEm)}</Text>
               {assinatura.canal ? <Text style={s.folhaLinha}>Confirmação de identidade: CPF conferido e {ROTULO_CANAL[assinatura.canal]}.</Text> : null}
               {assinatura.ip ? <Text style={s.folhaLinha}>Endereço IP: {assinatura.ip}</Text> : null}
+              {aceiteEmpresa ? (
+                <>
+                  <Text style={{ ...s.folhaLinha, marginTop: 4 }}>
+                    Contratada: {nomeEmpresa}, CNPJ {empresa.cnpj}
+                    {aceiteEmpresa.representante ? `, representada por ${aceiteEmpresa.representante}` : ""}.
+                  </Text>
+                  <Text style={s.folhaLinha}>
+                    Aceite eletrônico da contratada ao liberar o contrato para assinatura: {dataHoraBR(new Date(aceiteEmpresa.em))} (Brasília)
+                    {aceiteEmpresa.ip ? `, IP ${aceiteEmpresa.ip}` : ""}.
+                  </Text>
+                </>
+              ) : null}
               <Text style={s.folhaLinha}>
                 Assinatura eletrônica simples, feita pelo link enviado pela contratada, com aceite expresso do contratante (Lei 14.063/2020 e MP 2.200-2/2001, art. 10, § 2º).
               </Text>

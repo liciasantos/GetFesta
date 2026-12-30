@@ -5,8 +5,8 @@ import type { MinhaVaga } from "@/lib/data/vagas";
  * A data nunca vem junto: é a única coisa que a empresa troca. Sem acesso a banco (roda no navegador). */
 export type VagaInicial = {
   titulo: string | null;
-  categoria_profissional_id: number;
-  cidade_id: number;
+  categoria_profissional_id: number | null;
+  cidade_id: number | null;
   bairro_id: number | null;
   vagas_desejadas: number;
   sexo_desejado: string;

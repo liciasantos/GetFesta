@@ -1296,3 +1296,6 @@ CREATE TABLE IF NOT EXISTS vaga_modelos (
     criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_vaga_modelos_empresa ON vaga_modelos(empresa_id, criado_em DESC);
+
+-- Aceite eletrônico da empresa no contrato (migration 2026-12-29_contrato_aceite_empresa.sql)
+ALTER TABLE contratos ADD COLUMN IF NOT EXISTS aceite_empresa JSONB;

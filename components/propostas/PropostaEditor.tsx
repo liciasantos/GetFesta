@@ -274,6 +274,13 @@ export default function PropostaEditor({
         <button type="button" onClick={copiarTexto} className={buttonClass("ghost", "sm")}>
           <Icon name="copy" className="h-4 w-4" /> Copiar texto
         </button>
+        <Link
+          href={`/painel/vagas/nova?proposta=${id}`}
+          title="Já preenche data, horário, endereço e descrição da festa para você achar o profissional"
+          className={buttonClass("secondary", "sm")}
+        >
+          <Icon name="userPlus" className="h-4 w-4" /> Criar vaga para este evento
+        </Link>
         {!aceita && (
           <>
             <button type="button" onClick={enviarLinkWhatsapp} disabled={pendente} className={buttonClass("whatsapp", "sm")}>

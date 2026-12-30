@@ -20,6 +20,7 @@ export default function NovaVagaForm({
   vaga,
   inicial,
   podeVariasDatas = false,
+  dataInicial,
 }: {
   cidades: Cidade[];
   categorias: CategoriaProfissional[];
@@ -29,6 +30,8 @@ export default function NovaVagaForm({
   inicial?: VagaInicial;
   /** repetir em várias datas: planos Light e Completo */
   podeVariasDatas?: boolean;
+  /** vaga criada a partir de um contrato ou proposta: a data da festa (AAAA-MM-DD) */
+  dataInicial?: string | null;
 }) {
   const base: VagaInicial | undefined = vaga ? inicialDaVaga(vaga) : inicial;
   const descricaoRef = useRef<HTMLTextAreaElement>(null);
@@ -210,7 +213,7 @@ export default function NovaVagaForm({
             name="dataEvento"
             type="date"
             required
-            defaultValue={vaga ? new Date(vaga.data_evento).toISOString().slice(0, 10) : undefined}
+            defaultValue={vaga ? new Date(vaga.data_evento).toISOString().slice(0, 10) : (dataInicial ?? undefined)}
             className="rounded-md border border-border px-3 py-2.5 text-sm"
           />
         </Field>

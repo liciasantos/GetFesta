@@ -15,7 +15,7 @@ import {
 } from "@/lib/contratos";
 import { getUsoContratos, getContratoPorToken } from "@/lib/data/contratos";
 import { headers } from "next/headers";
-import { cpfValido, emailValido, hashCodigo, hashDoContrato, novoCodigo, novoTokenAssinatura, soDigitos, VALIDADE_LINK_DIAS, type AssinaturaContrato } from "@/lib/assinatura";
+import { cpfValido, emailValido, hashCodigo, hashDoContrato, novoCodigo, novoTokenAssinatura, soDigitos, VALIDADE_LINK_DIAS, type AceiteEmpresaContrato, type AssinaturaContrato } from "@/lib/assinatura";
 import { temSessaoAssinatura } from "@/lib/assinatura-sessao";
 import { emailShell, sendEmail } from "@/lib/email";
 import { SITE_URL } from "@/lib/site-url";
@@ -140,17 +140,30 @@ const salvarSchema = z.object({
     .max(40),
 });
 
+/** Grava o aceite eletrônico da empresa (Contratada): data, hora, IP e representante. Vale para o texto que o
+ * cliente vai assinar: é refeito a cada envio e a cada alteração enquanto o link está ativo. */
+async function registrarAceiteEmpresa(contratoId: string, empresaId: string) {
+  const h = await headers();
+  const xff = h.get("x-forwarded-for");
+  const ip = ((xff ? xff.split(",")[0].trim() : h.get("x-real-ip")) || null)?.slice(0, 64) ?? null;
+  const dono = await queryOne<{ representante: string | null }>(`SELECT representante FROM contrato_empresa_dados WHERE empresa_id = $1`, [empresaId]);
+  const aceite: AceiteEmpresaContrato = { em: new Date().toISOString(), ip, representante: dono?.representante?.trim() || null };
+  await query(`UPDATE contratos SET aceite_empresa = $3 WHERE id = $1 AND empresa_id = $2 AND assinado_em IS NULL`, [contratoId, empresaId, JSON.stringify(aceite)]);
+}
+
 export async function salvarContrato(id: string, payload: unknown): Promise<ContratoActionState> {
   const session = await sessaoEmpresa();
   if (!session) return { error: "Sessão inválida." };
   const parsed = salvarSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
-  const r = await queryOne<{ id: string }>(
+  const r = await queryOne<{ id: string; token_assinatura: string | null }>(
     `UPDATE contratos SET titulo = $3, dados = $4, clausulas = $5, atualizado_em = now()
-      WHERE id = $1 AND empresa_id = $2 AND assinado_em IS NULL RETURNING id`,
+      WHERE id = $1 AND empresa_id = $2 AND assinado_em IS NULL RETURNING id, token_assinatura`,
     [id, session.usuarioId, parsed.data.titulo, JSON.stringify(parsed.data.dados), JSON.stringify(parsed.data.clausulas)]
   );
   if (!r) return { error: "Contrato não encontrado ou já assinado (contrato assinado não pode mais ser alterado)." };
+  // link de assinatura ativo: o aceite da empresa acompanha a versão que o cliente vai ver
+  if (r.token_assinatura) await registrarAceiteEmpresa(r.id, session.usuarioId);
   revalidatePath("/painel/contratos");
   return { ok: true };
 }
@@ -232,6 +245,7 @@ export async function gerarLinkAssinatura(id: string): Promise<{ error?: string;
       [id, session.usuarioId, token, String(VALIDADE_LINK_DIAS)]
     );
   }
+  await registrarAceiteEmpresa(id, session.usuarioId);
   revalidatePath("/painel/contratos");
   return { url: `${SITE_URL}/assinar/${token}` };
 }
